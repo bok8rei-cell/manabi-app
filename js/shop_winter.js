@@ -36,10 +36,17 @@
     red: { body: '#EF4444', dark: '#991B1B', fur: '#FFFFFF' },
     yellow: { body: '#FACC15', dark: '#A16207', fur: '#FFFFFF' }
   };
+  // ミトンは りょう手に はめる（draw は つかわず、js/shop.js の shopDraw が SHOP_MITTENS を 見て js/pokobody.js の pokoMitts で かく）
+  window.SHOP_MITTENS = {
+    mitten_red: { body: '#EF4444', dark: '#991B1B', cuff: '#FFFFFF' },
+    mitten_yellow: { body: '#FACC15', dark: '#A16207', cuff: '#FFFFFF' }
+  };
   const items = [
     { id: 'kotatsu', name: 'こたつと みかん', slot: 'back', price: 700, tier: 'n', draw: kotatsu },
     { id: 'down_red', name: 'もこもこ ダウン（あか）', slot: 'outfit', price: 1000, tier: 'r', draw: down(cols.red) },
-    { id: 'down_yellow', name: 'もこもこ ダウン（きいろ）', slot: 'outfit', price: 1000, tier: 'r', draw: down(cols.yellow) }
+    { id: 'down_yellow', name: 'もこもこ ダウン（きいろ）', slot: 'outfit', price: 1000, tier: 'r', draw: down(cols.yellow) },
+    { id: 'mitten_red', name: 'ふわふわ ミトン（あか）　ダウンと おそろい', slot: 'hand', price: 600, tier: 'n', draw: () => '' },
+    { id: 'mitten_yellow', name: 'ふわふわ ミトン（きいろ）　ダウンと おそろい', slot: 'hand', price: 600, tier: 'n', draw: () => '' }
   ];
   items.forEach(it => { SHOP_DRAW[it.id] = it.draw; if (!SHOP_ITEMS.find(x => x.id === it.id)) SHOP_ITEMS.push({ id: it.id, name: it.name, slot: it.slot, price: it.price, tier: it.tier, added: '2026-11-22' }); });
 })();

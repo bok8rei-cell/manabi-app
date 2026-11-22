@@ -71,7 +71,21 @@ function pokoBodySVG(deco, mood, hasHand) {
   };
   s += arm(-1) + arm(1);
   s += deco.outfit + deco.shoes;
+  if (deco.mitt) s += pokoMitts(deco.mitt, mood);
   return s;
+}
+
+// ミトン（りょう手）：うでの さきに、うでの むきに あわせて かさねる。cheer（よろこび）の ときは うでを あげる
+function pokoMitts(c, mood) {
+  const up = mood === 'cheer';
+  const arms = up ? [[17.8, 27.9, 180 - 32, -1], [46.6, 27.9, 180 + 32, 1]] : [[19.95, 46.2, 14, -1], [44.05, 46.2, -14, 1]];   // [さきの x, y, かたむき, ひだり=-1／みぎ=1]
+  return arms.map(([x, y, rot, side]) =>
+    `<g transform="translate(${x} ${y}) rotate(${rot})">` +
+    `<ellipse cx="${-side * 3.3}" cy="0.2" rx="1.6" ry="2.3" transform="rotate(${-side * 24} ${-side * 3.3} 0.2)" fill="${c.body}" stroke="${c.dark}" stroke-width="0.6"/>` +
+    `<ellipse cx="0" cy="1.7" rx="3.7" ry="3.9" fill="${c.body}" stroke="${c.dark}" stroke-width="0.6"/>` +
+    `<circle cx="-1.3" cy="0.9" r="0.6" fill="#fff"/><circle cx="1.2" cy="2.3" r="0.6" fill="#fff"/><circle cx="-0.5" cy="3.6" r="0.6" fill="#fff"/>` +
+    `<rect x="-3.5" y="-3.7" width="7" height="2.8" rx="1.2" fill="${c.cuff}" stroke="${c.dark}" stroke-width="0.5"/>` +
+    `</g>`).join('');
 }
 
 // ---- ふくの え（からだの うえに かさねる）----

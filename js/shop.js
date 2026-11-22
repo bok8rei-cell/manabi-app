@@ -561,7 +561,7 @@ const SHOP_DRAW = {
 
 // look（場所 → id）から、ポコの 各ぶぶんの 絵を つくる
 function shopDraw(look, g) {
-  const out = { back: '', aura: '', glow: '', wing: '', cape: '', defs: '', main: '#5CC9B0', belly: '#B8EBDD', eyes: '', cheek: '', mouth: '', neck: '', head: '', bow: '', sparkles: '', crown: '', outfit: '', shoes: '', hand: '' };
+  const out = { back: '', aura: '', glow: '', wing: '', cape: '', defs: '', main: '#5CC9B0', belly: '#B8EBDD', eyes: '', cheek: '', mouth: '', neck: '', head: '', bow: '', sparkles: '', crown: '', outfit: '', shoes: '', hand: '', mitt: null };
   if (!look) return out;
   const draw = (slot) => (look[slot] && SHOP_DRAW[look[slot]]) ? SHOP_DRAW[look[slot]](g) : '';
   out.back = draw('back');
@@ -575,6 +575,8 @@ function shopDraw(look, g) {
   out.outfit = draw('outfit');   // からだ（ポコまる〜）に つける もの
   out.shoes = draw('shoes');
   out.hand = draw('hand');
+  out.mitt = (typeof SHOP_MITTENS !== 'undefined' && look.hand && SHOP_MITTENS[look.hand]) || null;   // ミトン：りょう手に はめる（js/shop_winter.js）。右手に ものを もつ ポーズには しない
+  if (out.mitt) out.hand = '';
   // --- プレゼント（いろは クエストごとに ちがう）---
   const gift = slot => { const it = look[slot] ? shopItem(look[slot]) : null; return it && it.gift ? it : null; };
   const sh = gift('shine'), cr = gift('crown'), cp = gift('cape'), wg = gift('wing');
