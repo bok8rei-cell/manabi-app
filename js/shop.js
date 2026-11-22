@@ -99,7 +99,7 @@ function shopDaysSince(dateStr) {
   const [ty, tm, td] = localDateStr().split('-').map(Number);
   return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86400000);
 }
-function shopIsNew(it) { return !!it.added && !it.special && shopDaysSince(it.added) >= 0 && shopDaysSince(it.added) <= SHOP_NEW_DAYS; }
+function shopIsNew(it) { return !!it.added && !it.special && shopDaysSince(it.added) >= 0 && shopDaysSince(it.added) <= SHOP_NEW_DAYS && (!it.limited || (typeof shopLimitedOpen === 'function' && shopLimitedOpen(it))); }
 function shopSeenKey(name) { return `manabi_shopseen_${playerTag(name)}`; }
 function shopSeenDate(name) { const o = readJSON(shopSeenKey(name), null); return (o && o.d) || ''; }
 // まだ 見ていない あたらしい かざり（もっていない もの）
@@ -190,6 +190,8 @@ function buyShopItem(id, name) {
   if (!it) return 'none';
   const s = loadShop(name);
   if (s.own[id]) return 'owned';
+  if (it.special) return 'closed';   // もらう だけの かざり
+  if (it.limited && typeof shopLimitedOpen === 'function' && !shopLimitedOpen(it)) return 'closed';   // 1しゅうかん げんてい：うりきれ
   if (!spendCoins(it.price, name)) return 'poor';
   s.own[id] = 1;
   s.wear[it.slot] = id;   // かったら すぐ つける
@@ -729,8 +731,9 @@ function renderStore(root, shop, stage, have) {
   const unseen = shopUnseenNew().length;   // この ひらきで「NEW」を 見せる ために さきに 数える
   if (unseen > 0) root.appendChild(el('div', 'panel shopnew-note-box', `🆕 あたらしい かざりが ${unseen}こ ふえたよ！（「NEW」の しるしを さがしてね）`));
   shopMarkSeen();
+  if (typeof renderLimitedShelf === 'function') renderLimitedShelf(root, shop, stage, have);   // ⏳ 1しゅうかん だけ！（js/xmas.js）
   SHOP_SLOTS.forEach(sl => {
-    const items = SHOP_ITEMS.filter(it => it.slot === sl.key && !shop.own[it.id] && !it.special).sort((a, b) => (shopIsNew(b) ? 1 : 0) - (shopIsNew(a) ? 1 : 0));
+    const items = SHOP_ITEMS.filter(it => it.slot === sl.key && !shop.own[it.id] && !it.special && !it.limited).sort((a, b) => (shopIsNew(b) ? 1 : 0) - (shopIsNew(a) ? 1 : 0));
     if (items.length === 0) return;
     any = true;
     root.appendChild(el('h3', 'section-title', sl.label));

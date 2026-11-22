@@ -28,7 +28,7 @@ function collectSyncData() {
 }
 
 // ---- ポコ・にがて・毎日の連続日数も同期する ----
-const EXTRA_PREFIXES = ['manabi_pet_', 'manabi_mistakes_', 'manabi_daystreak_', 'manabi_history_', 'manabi_grade_', 'manabi_skip_', 'manabi_recent_', 'manabi_week_', 'manabi_solo_', 'manabi_shop_', 'manabi_subj_', 'manabi_taper_', 'manabi_unit_', 'manabi_focus_', 'manabi_msg_', 'manabi_time_', 'manabi_first_', 'manabi_testset_', 'manabi_burger', 'manabi_pdays_', 'manabi_shopseen_', 'manabi_wrong_', 'manabi_soroban_', 'manabi_daysubj_'];
+const EXTRA_PREFIXES = ['manabi_pet_', 'manabi_mistakes_', 'manabi_daystreak_', 'manabi_history_', 'manabi_grade_', 'manabi_skip_', 'manabi_recent_', 'manabi_week_', 'manabi_solo_', 'manabi_shop_', 'manabi_subj_', 'manabi_taper_', 'manabi_unit_', 'manabi_focus_', 'manabi_msg_', 'manabi_time_', 'manabi_first_', 'manabi_testset_', 'manabi_burger', 'manabi_pdays_', 'manabi_shopseen_', 'manabi_wrong_', 'manabi_soroban_', 'manabi_daysubj_', 'manabi_advent_'];
 
 function parseJSONOr(raw, fallback) {
   try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
@@ -49,7 +49,7 @@ function mergeExtra(key, rawA, rawB) {
     });
     // もらった ボーナスの きろくは 和集合（2かい もらえないように）
     out.paid = {};
-    ['streak', 'level', 'badge', 'quest', 'roulette', 'burger', 'grad'].forEach(k => { out.paid[k] = Array.from(new Set([...((a.paid || {})[k] || []), ...((b.paid || {})[k] || [])])); });
+    ['streak', 'level', 'badge', 'quest', 'roulette', 'burger', 'grad', 'advent'].forEach(k => { out.paid[k] = Array.from(new Set([...((a.paid || {})[k] || []), ...((b.paid || {})[k] || [])])); });
     return JSON.stringify(out);
   }
   if (key.indexOf('manabi_daystreak_') === 0) {
@@ -118,6 +118,12 @@ function mergeExtra(key, rawA, rawB) {
       used[n] = { set: Math.max(x.set || 0, y.set || 0), side: Math.max(x.side || 0, y.side || 0) };
     });
     return JSON.stringify(Object.assign({}, newer, { used, closed: !!(a.closed || b.closed), t: Math.max(a.t || 0, b.t || 0) }));
+  }
+  if (key.indexOf('manabi_advent_') === 0) {   // アドベントカレンダー：ひらいた はこは どちらかで ひらいて いれば ひらいた（はやい 日付）
+    const a = parseJSONOr(rawA, {}), b = parseJSONOr(rawB, {});
+    const o = {};
+    new Set([...Object.keys(a.o || {}), ...Object.keys(b.o || {})]).forEach(d => { const x = (a.o || {})[d], y = (b.o || {})[d]; o[d] = (x && y) ? (x < y ? x : y) : (x || y); });
+    return JSON.stringify({ o });
   }
   if (key.indexOf('manabi_daysubj_') === 0) {   // きょうかごとの 1日の もんだい数：日付×教科で 大きい ほう
     const a = parseJSONOr(rawA, {}), b = parseJSONOr(rawB, {});

@@ -929,3 +929,24 @@ body.trial-on { padding-top: 44px; }
 .sb-expr-long { font-size: 1.6rem; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .weak-trend { color: #1B7F4B; font-weight: 700; }
 .weak-wrong { color: #8a4b3a; font-size: 0.82rem; }
+
+/* ----- クリスマス ----- */
+.advent-panel { margin-top: 8px; padding: 12px 12px 10px; background: linear-gradient(180deg, #FDECEC, #FFF7F0); border-color: #F2B8B5; }
+.advent-title { font-weight: 800; font-size: 1rem; color: #B42318; }
+.advent-note { font-size: 0.82rem; color: #7A4A2A; line-height: 1.6; margin-top: 2px; }
+.advent-note.small { font-size: 0.72rem; color: #9A7E69; }
+.advent-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.advent-box { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; border: 2px solid #EBC9C6; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 2px; font-family: inherit; color: #5A4636; }
+.advent-no { font-size: 0.72rem; font-weight: 800; line-height: 1; }
+.advent-ico { font-size: 1.15rem; line-height: 1.2; }
+.advent-box.ready { border-color: #E5484D; background: #FFF1F0; animation: adventGlow 1.4s ease-in-out infinite; }
+.advent-box.wait { border-color: #F5B5AE; background: #FFF8F7; }
+.advent-box.opened { background: #E9F7EF; border-color: #A8DDBD; }
+.advent-box.future { opacity: 0.55; background: #F6F1EC; border-color: #E5DACE; }
+.advent-box.expired { opacity: 0.4; background: #F1EDE8; }
+.advent-box.last { border-color: #F59E0B; }
+@keyframes adventGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0.0); } 50% { box-shadow: 0 0 0 4px rgba(229,72,77,0.25); } }
+.limited-card { border-color: #F59E0B; background: #FFFBEB; }
+.limited-left { font-size: 0.72rem; font-weight: 800; color: #B45309; text-align: center; margin: 2px 0; }
+.shop-card-tier.tier-limited { background: linear-gradient(90deg, #FDE68A, #FCA5A5); color: #7C2D12; }
+.shop-card-tier.tier-xmas { background: linear-gradient(90deg, #FECACA, #BBF7D0); color: #14532D; }

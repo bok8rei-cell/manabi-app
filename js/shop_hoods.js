@@ -101,6 +101,7 @@ D.pegasus = g => {
     `<path d="M32 ${h.top + 0.6} L34.6 ${h.top + 4.4} L32 ${h.top + 8} L29.4 ${h.top + 4.4} Z" fill="#fff" opacity="0.95"/>` +
     `<ellipse cx="32" cy="${h.ty + 2.8}" rx="4.4" ry="2.6" fill="#FBCFE8"/><circle cx="30.6" cy="${h.ty + 2.8}" r="0.7" fill="#BE185D"/><circle cx="33.4" cy="${h.ty + 2.8}" r="0.7" fill="#BE185D"/>` + eyeC(-1) + eyeC(1);
 };
+window.POKO_HOOD_KIT = { HG, eli, ringPath, earAt };   // js/xmas.js など で つかう
 const HOOD_ITEMS = [
   ['bear', 'クマの フード', 600], ['panda', 'パンダの フード', 600], ['tiger', 'トラの フード', 600], ['lion', 'ライオンの フード', 600],
   ['frog', 'カエルの フード', 600], ['shark', 'サメの フード', 600], ['wolf', 'オオカミの フード', 600], ['dino', 'きょうりゅうの フード', 600],

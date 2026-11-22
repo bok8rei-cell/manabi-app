@@ -149,6 +149,7 @@ function buyRoomItem(id, name) {
   if (!it) return 'none';
   const s = loadShop(name);
   if (roomOwns(it, s)) return 'owned';
+  if (it.special) return 'closed';   // もらう だけの かざり
   if (!spendCoins(it.price, name)) return 'poor';
   s.own[id] = 1;
   s.wear[it.slot] = id;
@@ -199,7 +200,7 @@ function renderRoomView(root) {
   ROOM_SLOTS.forEach(sl => {
     root.appendChild(el('h3', 'section-title', sl.label));
     const grid = el('div', 'shop-grid');
-    ROOM_ITEMS.filter(it => it.slot === sl.key).forEach(it => {
+    ROOM_ITEMS.filter(it => it.slot === sl.key && (!it.special || roomOwns(it, shop))).forEach(it => {
       const owned = roomOwns(it, shop);
       const placed = shop.wear[sl.key] === it.id || (!shop.wear[sl.key] && sl.def === it.id);
       const card = el('div', 'shop-card' + (owned ? ' owned' : '') + (placed ? ' worn' : ''));

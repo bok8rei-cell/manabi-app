@@ -39,7 +39,7 @@ function rouletteItemChoices(name) {
   const own = loadShop(name).own;
   // あたま・め・ほっぺ・くち・くび・いろ・はいけい の かざりだけ（からだの ふく・くつは ポコまる いじょうで ないと つけられないので ぬく）
   const faceSlots = SHOP_SLOTS.filter(sl => !sl.gift).map(sl => sl.key);
-  return SHOP_ITEMS.filter(it => !it.gift && !it.special && faceSlots.includes(it.slot) && it.price <= ROULETTE_ITEM_MAX_PRICE && !own[it.id]);
+  return SHOP_ITEMS.filter(it => !it.gift && !it.special && !it.limited && faceSlots.includes(it.slot) && it.price <= ROULETTE_ITEM_MAX_PRICE && !own[it.id]);
 }
 
 // けっかを きめる（まだ わたさない）：{ idx, coins, itemId, label }
