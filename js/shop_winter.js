@@ -48,8 +48,7 @@
     { id: 'mitten_red', name: 'ふわふわ ミトン（あか）　ダウンと おそろい', slot: 'hand', price: 600, tier: 'n', draw: () => '' },
     { id: 'mitten_yellow', name: 'ふわふわ ミトン（きいろ）　ダウンと おそろい', slot: 'hand', price: 600, tier: 'n', draw: () => '' }
   ];
-  items.forEach(it => { SHOP_DRAW[it.id] = it.draw; if (!SHOP_ITEMS.find(x => x.id === it.id)) SHOP_ITEMS.push(/^mitten_/.test(it.id)
-    // ミトンは 1しゅうかん げんてい（11/22〜11/28）。おみせの「⏳ 1しゅうかん だけ！」の たなに 出る（js/xmas.js）
-    ? { id: it.id, name: it.name, slot: it.slot, price: it.price, tier: 'limited', limited: true, from: '2026-11-22', until: '2026-11-28', added: '2026-11-22' }
-    : { id: it.id, name: it.name, slot: it.slot, price: it.price, tier: it.tier, added: '2026-11-22' }); });
+  items.forEach(it => { SHOP_DRAW[it.id] = it.draw; if (!SHOP_ITEMS.find(x => x.id === it.id)) SHOP_ITEMS.push(
+    // ふゆの かざりは ぜんぶ 1しゅうかん げんてい（11/22〜11/28）。おみせの「⏳ 1しゅうかん だけ！」の たなに 出る（js/xmas.js）
+    { id: it.id, name: it.name, slot: it.slot, price: it.price, tier: 'limited', limited: true, from: '2026-11-22', until: '2026-11-28', added: '2026-11-22' }); });
 })();
