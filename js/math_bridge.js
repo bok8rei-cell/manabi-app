@@ -9,7 +9,7 @@
 Object.assign(MATH_UNIT_LABELS, {
   bCherry: 'さくらんぼけいさん（くりあがり）', bCoin: 'お金を かぞえる', bCoin5: '5円玉を かぞえる（5ずつ）', bCoin10: '10円玉を かぞえる（10ずつ）', bOrder: 'ならびかた（まえと うしろ）',
   bRemUse: 'あまりを どうする？', bShopSum: '2つの 買いもの（だんかいで）', bChange: 'おつり（だんかいで）', bTime60: '時こく（60分の くぎり）',
-  bDecMul: '小数のかけ算（小数点の いち）', bDecDiv: '小数のわり算（小数点の いち）', bLcmList: '公倍数を ならべて さがす', bGcdList: '公約数を ならべて さがす', bAvgSum: '平均（ごうけいから）'
+  bDecMul: '小数のかけ算（小数点の いち）', bDecDiv: '小数のわり算（小数点の いち）', bLcmList: '公倍数を ならべて さがす', bFracDen: '通分①（分母を そろえる かず）', bFracConv: '通分②（分子を なおす）', bFracCalc: '通分③（たし算・ひき算）', bGcdList: '公約数を ならべて さがす', bAvgSum: '平均（ごうけいから）'
 });
 
 // ヒントで 答えが わかって しまう ものは 1かいだけ（時こくの 文字の こたえ・小数点を うごかす さぎょう そのもの）
@@ -125,15 +125,38 @@ MATH_STEPS.bCoin5 = _bCoinSteps;
 MATH_STEPS.bCoin10 = _bCoinSteps;
 
 // ---------------- 1年：ならびかた（まえと うしろ）----------------
+// ならんでいる 人の まるの え。i は なんばんめの ばしょか（0はじまり）。ひろさんは あかい まる
+const _bPerson = (i, y, color, hiro) => `<circle cx="${14 + i * 18}" cy="${y}" r="${hiro ? 8.5 : 7.5}" fill="${color}" stroke="${hiro ? '#991B1B' : '#475569'}" stroke-width="1.5"/>` + (hiro ? `<text x="${14 + i * 18}" y="${y + 3.5}" font-size="9" font-weight="800" text-anchor="middle" fill="#fff">ひ</text>` : '');
+const _bLineW = (n) => Math.max(200, 28 + (n - 1) * 18);
+const _bLineBox = (n, h, inner) => `<svg viewBox="0 0 ${_bLineW(n)} ${h}" style="width:100%;max-width:${Math.min(340, _bLineW(n) * 1.3)}px;display:block;margin:0 auto" aria-hidden="true">${inner}</svg>`;
+const _bText = (x, y, t, anchor, color) => `<text x="${x}" y="${y}" font-size="12" font-weight="800" text-anchor="${anchor || 'start'}" fill="${color || '#3B2F2A'}">${t}</text>`;
+// まえに front にん ＋ ひろさん ＋ うしろに back にん（back が null なら ひろさんで おわり）
+function orderLineSVG(front, back) {
+  const n = front + 1 + (back || 0);
+  let s = _bText(6, 14, '← まえ');
+  for (let i = 0; i < n; i++) s += _bPerson(i, 34, i === front ? '#EF4444' : (i < front ? '#93C5FD' : '#86EFAC'), i === front);
+  s += _bText(14 + front * 18, 58, 'ひろさん', front < 2 ? 'start' : (back === null ? 'end' : 'middle'), '#B91C1C');
+  return _bLineBox(n, 66, s);
+}
+// まえから a ばんめ・うしろから b ばんめ：2れつに わけて、ひろさんが おなじ 人だと わかる ように する
+function orderTwoSVG(a, b) {
+  const n = a + b - 1, hx = 14 + (a - 1) * 18;
+  let s = _bText(6, 13, `← まえから ${a}ばんめ`, 'start', '#1D4ED8');
+  for (let i = 0; i < a; i++) s += _bPerson(i, 30, i === a - 1 ? '#EF4444' : '#93C5FD', i === a - 1);
+  s += `<path d="M${hx} 41 V63" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 3"/>` + _bText(hx + 6, 56, 'おなじ 人', 'start', '#B91C1C');
+  for (let i = a - 1; i < n; i++) s += _bPerson(i, 74, i === a - 1 ? '#EF4444' : '#86EFAC', i === a - 1);
+  s += _bText(_bLineW(n) - 6, 98, `うしろから ${b}ばんめ →`, 'end', '#15803D');
+  return _bLineBox(n, 104, s);
+}
 function bOrder() {
   lastMathType = 'bOrder';
   const v = _bOne(['before', 'sum', 'sum']);
   if (v === 'before') {
     const a = randInt(3, 9);
-    return _bP(`まえから ${a}ばんめに ひろさんが います。\nひろさんの まえには なんにん いる？`, a - 1, 'bOrder', { v, a });
+    return _bP(`まえから ${a}ばんめに ひろさんが います。\nひろさんの まえには なんにん いる？`, a - 1, 'bOrder', { v, a }, { figure: orderLineSVG(a - 1, null) });
   }
   const x = randInt(2, 6), y = randInt(2, 6);
-  return _bP(`ひろさんの まえに ${x}にん、うしろに ${y}にん います。\nひろさんも いれて、ぜんぶで なんにん？`, x + y + 1, 'bOrder', { v, x, y });
+  return _bP(`ひろさんの まえに ${x}にん、うしろに ${y}にん います。\nひろさんも いれて、ぜんぶで なんにん？`, x + y + 1, 'bOrder', { v, x, y }, { figure: orderLineSVG(x, y) });
 }
 MATH_STEPS.bOrder = (p) => {
   const q = p.params;
@@ -253,6 +276,65 @@ function bGcdList() {
 }
 MATH_STEPS.bGcdList = (p) => { const { a, b, g } = p.params; return { value: g, lines: ['ふたつの ならびに どちらも 出てくる かずを さがそう', '大きい ほうから じゅんに くらべていくよ', `${a}の 約数にも ${b}の 約数にも ある いちばん 大きい かずは ${g}`] }; };
 
+// ---------------- 5年：通分（分数の たし算ひき算の 手前を 3だんかいで）----------------
+// ①分母を そろえる かず → ②分子を なおす → ③そろえてから たす・ひく。まえの だんかいが できて いれば つぎへ（bFracStep）
+function _bFracPair() {
+  let a, b, l, x, y;
+  do {
+    a = randInt(2, 9); b = randInt(2, 9); l = a * b / _bGcd(a, b);
+    x = randInt(1, a - 1); y = randInt(1, b - 1);
+  } while (a === b || l > 36 || _bGcd(x, a) !== 1 || _bGcd(y, b) !== 1);
+  return { a, b, l, x, y };
+}
+// うえ＝もとの 分数（d こに わけて n こ ぬる）、した＝l こに わけた テープ（いくつ ぬるかは じぶんで かんがえる）
+function fracTapeSVG(n, d, l) {
+  const bar = (y, parts, fill) => Array.from({ length: parts }, (_, i) => `<rect x="${10 + i * 240 / parts}" y="${y}" width="${240 / parts}" height="24" fill="${i < fill ? '#FDBA74' : '#fff'}" stroke="#9A3412" stroke-width="1.2"/>`).join('');
+  return `<svg viewBox="0 0 260 66" style="width:100%;max-width:320px;display:block;margin:0 auto" aria-hidden="true">${bar(4, d, n)}${bar(38, l, 0)}</svg>`;
+}
+function bFracDen() {
+  lastMathType = 'bFracDen';
+  const { a, b, l, x, y } = _bFracPair();
+  const list = (k) => { const o = []; for (let m = k; m <= l + k; m += k) o.push(m); return o.join('、') + '…'; };
+  return _bP(`${x}/${a} と ${y}/${b} の 分母を そろえます。\nいちばん 小さい 分母は いくつ？\n${a}の 倍数：${list(a)}\n${b}の 倍数：${list(b)}`, l, 'bFracDen', { a, b, l });
+}
+MATH_STEPS.bFracDen = (p) => { const { a, b, l } = p.params; return { value: l, lines: ['分母を そろえる ことを「通分」と いうよ', `${a}の 倍数と ${b}の 倍数の、どちらにも ある かずを さがそう`, `いちばん 小さい おなじ かずは ${l}`] }; };
+function bFracConv() {
+  lastMathType = 'bFracConv';
+  const { a, l, x } = _bFracPair();
+  if (l === a) return bFracConv();
+  const k = l / a;
+  return _bP(`${x}/${a} ＝ □/${l}\n□に はいる かずは？`, x * k, 'bFracConv', { a, l, x, k }, { figure: fracTapeSVG(x, a, l) });
+}
+MATH_STEPS.bFracConv = (p) => { const { a, l, x, k } = p.params; return { value: x * k, lines: [`分母は ${a}から ${l}へ、なんばいに なった？`, `${a} × ${k} ＝ ${l} だから ${k}ばい。分子も おなじ ${k}ばい する`, `${x} × ${k} ＝ ${x * k}`] }; };
+function bFracCalc() {
+  lastMathType = 'bFracCalc';
+  let { a, b, l, x, y } = _bFracPair();
+  const isAdd = Math.random() < 0.5;
+  if (!isAdd && x * (l / a) === y * (l / b)) return bFracCalc();
+  if (!isAdd && x * (l / a) < y * (l / b)) { [a, b] = [b, a]; [x, y] = [y, x]; }
+  const m = x * (l / a), n = y * (l / b), top = isAdd ? m + n : m - n, op = isAdd ? '＋' : '－';
+  const ans = fractionToString(reduceFraction(top, l));
+  return _bP(`${x}/${a} ${op} ${y}/${b}\n通分すると ${m}/${l} ${op} ${n}/${l}\nこたえは？（やくぶんした 分数で）`, ans, 'bFracCalc', { l, m, n, top, op }, { inputType: 'text', isFraction: true, answerType: 'reducedFraction' });
+}
+MATH_STEPS.bFracCalc = (p) => {
+  const { l, m, n, top, op } = p.params; const ans = fractionToString(reduceFraction(top, l));
+  return { value: ans, lines: ['分母が そろったら、分子だけ けいさん するよ（分母は そのまま）', `分子：${m} ${op} ${n} ＝ ${top}`, ans === `${top}/${l}` ? `こたえは ${ans}` : `${top}/${l} を やくぶんして ${ans}`] };
+};
+// いま れんしゅう する だんかい：まえから じゅんに、さいきん 5もん いじょうで 8わり できて いない ところ。ときどき まえの だんかいも
+function bFracStep() {
+  const steps = [bFracDen, bFracConv, bFracCalc];
+  const u = typeof loadUnits === 'function' ? loadUnits() : {};
+  let at = 0;
+  while (at < steps.length - 1) {
+    const e = u[`5|math|${MATH_UNIT_LABELS[steps[at].name]}`];
+    const r = e && typeof e.r === 'string' ? e.r.slice(-10) : '';
+    if (r.length < 5 || r.split('').filter(c => c === '1').length / r.length < BRIDGE_BELOW) break;
+    at++;
+  }
+  if (at > 0 && Math.random() < 0.2) at = randInt(0, at - 1);
+  return steps[at]();
+}
+
 // ---------------- 5年：平均（ごうけいから）----------------
 function bAvgSum() {
   lastMathType = 'bAvgSum';
@@ -277,9 +359,10 @@ const BRIDGE_MAP = {
   '2つの 買いもの': [bShopSum], 'おつり（おうよう）': [bChange], '時こくと時間': [bTime60],
   '小数のかけ算': [bDecMul], '小数のわり算': [bDecDiv],
   '最小公倍数': [bLcmList], '最小公倍数の 文章題': [bLcmList], '最大公約数': [bGcdList], '最大公約数の 文章題': [bGcdList],
-  '平均': [bAvgSum], '平均（つぎの 点）': [bAvgSum]
+  '平均': [bAvgSum], '平均（つぎの 点）': [bAvgSum],
+  '分数のたし算ひき算': [bFracStep]
 };
-const BRIDGE_GENS = { bCherry, bCoin, bCoin5, bCoin10, bOrder, bRemUse, bShopSum, bChange, bTime60, bDecMul, bDecDiv, bLcmList, bGcdList, bAvgSum };
+const BRIDGE_GENS = { bCherry, bCoin, bCoin5, bCoin10, bOrder, bRemUse, bShopSum, bChange, bTime60, bDecMul, bDecDiv, bLcmList, bGcdList, bAvgSum, bFracDen, bFracConv, bFracCalc };
 
 function _bTag(p) {
   p.key = lastMathType;
@@ -296,6 +379,7 @@ function bridgePick(grade) {
   Object.keys(u).forEach(k => {
     const [g, s, unit] = k.split('|');
     if (Number(g) !== grade || s !== 'math' || !BRIDGE_MAP[unit]) return;
+    if (unit === '分数のたし算ひき算' && grade !== 5) return;   // 通分は 5年だけ（4年は おなじ 分母）
     const r = unitRate(u[k]);
     if (r && r.rate < BRIDGE_BELOW) cand.push(unit);
   });

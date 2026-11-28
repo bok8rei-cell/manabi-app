@@ -200,9 +200,40 @@ function quizTagText() {
   return name;
 }
 
+// ---- てきとう うち の ストップ ----
+// 読む まも ない はやさの まちがい（わからない も）が 2もん つづいたら「ゆっくり よもう」。つぎの もんだいは すこし まってから こたえる
+const RUSH_STREAK = 2;
+const RUSH_WAIT_SEC = 6;
+let rushTimer = null;
+function rushLimitMs(p) {
+  if (p.type === 'choice') return 3000;
+  return String(p.question || '').length >= 25 ? 6000 : 3000;
+}
+function noteRush(s, ok) {
+  const quick = !ok && Date.now() - s.shownAt < rushLimitMs(s.current);
+  s.rush = quick ? (s.rush || 0) + 1 : 0;
+}
+function applyRushWait(s) {
+  const btn = byId('quiz-action-btn');
+  clearInterval(rushTimer);
+  btn.disabled = false;
+  if ((s.rush || 0) < RUSH_STREAK) return;
+  let left = RUSH_WAIT_SEC;
+  btn.disabled = true;
+  const show = () => { btn.textContent = `🐢 ゆっくり よもう（${left}）`; };
+  show();
+  showToast('🐢 ゆっくり よもう！ もんだいを さいごまで よんでから こたえてね');
+  rushTimer = setInterval(() => {
+    left--;
+    if (session !== s || left <= 0) { clearInterval(rushTimer); btn.disabled = false; if (session === s && !s.answered) btn.textContent = 'こたえる'; return; }
+    show();
+  }, 1000);
+}
+
 function renderQuestion() {
   const s = session;
   const p = s.current;
+  s.shownAt = Date.now();
 
   byId('quiz-count').textContent = `${s.index + 1}/${s.total}`;
   const pct = Math.round((s.index / s.total) * 100);
@@ -314,6 +345,7 @@ function renderQuestion() {
 
   byId('quiz-action-btn').textContent = 'こたえる';
   updateHintUI();
+  applyRushWait(s);
 }
 
 
@@ -436,6 +468,7 @@ function checkAnswer() {
   }
 
   s.answered = true;
+  noteRush(s, ok);
   if (typeof sameSubjectTick === 'function') sameSubjectTick(s.currentSubject, () => { session = null; showTab('home'); });   // おなじ きょうかばかり やって いないか（js/balance.js）
   if (!s.fromMistakes) noteSkipTrial(s.currentSubject, s.grade, p.key, ok && s.hintStage === 0);   // 「まだ ならってない」の おためし
   if (!s.fromMistakes && s.mode !== 'challenge') recordUnit(s.currentSubject, s.grade, p.unitLabel, ok && s.hintStage === 0);   // たんげんべつの きろく（ぶんせき用）。昇段チャレンジは まだ ならっていない レベルなので 入れない

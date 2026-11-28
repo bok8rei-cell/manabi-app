@@ -54,7 +54,7 @@ MATH_STEPS.s1Blank = (p) => { const { a, b } = p.params; return { value: a + b, 
 function s1Order() {
   lastMathType = 's1Order';
   const a = randInt(3, 9), b = randInt(3, 9);
-  return _sP(`まえから ${a}ばんめ、うしろから ${b}ばんめに ひろさんが います。\nぜんぶで なんにん ならんでいる？`, a + b - 1, 's1Order', { a, b });
+  return _sP(`まえから ${a}ばんめ、うしろから ${b}ばんめに ひろさんが います。\nぜんぶで なんにん ならんでいる？`, a + b - 1, 's1Order', { a, b }, typeof orderTwoSVG === 'function' ? { figure: orderTwoSVG(a, b) } : {});
 }
 MATH_STEPS.s1Order = (p) => { const { a, b } = p.params; return { value: a + b - 1, lines: [
   'ひろさんを 2かい かぞえて しまうよ', `${a} ＋ ${b} = ${a + b}`, 'ひろさんが 2かい はいっているので、1を ひこう', `${a + b} － 1 = ${a + b - 1}` ] }; };

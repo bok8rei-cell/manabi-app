@@ -56,7 +56,7 @@ function buildWeakSession(grade) {
       const p = mathProblemOfType(grade, diff, key, null) || (diff > 2 ? mathProblemOfType(grade, 2, key, null) : null);
       if (p && p.unitLabel === t.unit && add(p)) got++;
     }
-    const gens = (typeof BRIDGE_MAP !== 'undefined' && BRIDGE_MAP[t.unit]) || [];
+    const gens = (typeof BRIDGE_MAP !== 'undefined' && !(t.unit === '分数のたし算ひき算' && grade !== 5) && BRIDGE_MAP[t.unit]) || [];
     for (let b = 0; b < bridgeN && gens.length; b++) {
       const g = gens[randInt(0, gens.length - 1)];
       for (let tries = 0; tries < 10; tries++) { if (add(_bTag(g()))) break; }
