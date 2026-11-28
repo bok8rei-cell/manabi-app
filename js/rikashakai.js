@@ -220,7 +220,8 @@ const RIKASHAKAI_DATA = {
   ]
 };
 
-function generateRikaShakaiProblem(grade) {
+function generateRikaShakaiProblem(grade, diff = 1) {
+  if (diff >= 3 && typeof generateRikaShakaiSuper === 'function') { const s = generateRikaShakaiSuper(grade); if (s) return s; }   // ちょうむずかしい（js/chou.js）
   const list = RIKASHAKAI_DATA[grade] || RIKASHAKAI_DATA[3];
   const item = list[randInt(0, list.length - 1)];
   const choices = shuffleArray(item.choices);

@@ -1187,6 +1187,7 @@ function kotowazaAll() {
 }
 
 function generateKotowazaProblem(grade, diff = 1) {
+  if (diff >= 3 && typeof generateKotowazaSuper === 'function') return generateKotowazaSuper(grade);   // ちょうむずかしい（js/chou.js）
   const list = kotowazaAll();
   const half = Math.ceil(list.length / 2);
   const pool = diff === 0 ? list.slice(0, half) :

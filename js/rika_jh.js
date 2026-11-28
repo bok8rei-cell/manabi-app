@@ -233,6 +233,7 @@ function rikaCalc(grade) {
 let _rikaJhLast = '';
 
 function generateRikaJHProblem(grade, diff = 1) {
+  if (diff >= 3 && grade === 8) return generateRikaJHProblem(9, 2);   // 中2の ちょうむずかしい：中3の むずかしい
   if (Math.random() < (diff === 0 ? 0.15 : 0.25)) return rikaCalc(grade);   // 計算もんだいも まぜる
   const all = RIKA_JH[grade] || RIKA_JH[8];
   let pool = all.filter(it => diff === 0 ? !it.h : (diff === 2 ? it.h : true));

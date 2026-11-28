@@ -165,6 +165,7 @@ const SHAKAI_JH = {
 let _shakaiJhLast = '';
 
 function generateShakaiJHProblem(grade, diff = 1) {
+  if (diff >= 3 && grade === 8) return generateShakaiJHProblem(Math.random() < 0.7 ? 9 : 8, 2);   // 中2の ちょうむずかしい：中3の むずかしい 7わり（もんだいが すくないので 中2の むずかしいも）
   const all = SHAKAI_JH[grade] || SHAKAI_JH[8];
   let pool = all.filter(it => diff === 0 ? !it.h : (diff === 2 ? it.h : true));
   if (pool.length < 10) pool = all;
