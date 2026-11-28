@@ -556,7 +556,16 @@ function sbJudge(val, area, fb, opt) {
 // 理科社会などの m3 を かえる。m3 が「にがて ふくしゅう」なら m2 を かえる。もう クリアした ものは かえない
 const SB_MISSION_N = 5;
 function ensureSorobanItem(mission, grade) {
-  if (!mission || mission.sbChecked) return false;
+  if (!mission) return false;
+  if (grade >= 7) {   // 中学生は そろばん なし（まえの 版で おきかえた ものは もとに もどす）
+    const it = mission.items.find(x => x.kind === 'soroban' && !x.done);
+    if (!it) return false;
+    Object.assign(it, { kind: 'subject', subject: it.id === 'm2' ? 'kanji' : 'eigo', n: 5 });
+    delete it.got;
+    writeJSON(missionKey(grade), mission);
+    return true;
+  }
+  if (mission.sbChecked) return false;
   const can = (id) => { const it = mission.items.find(x => x.id === id); return it && it.kind === 'subject' && it.subject !== 'math' && !it.done ? it : null; };
   const target = mission.bonus ? null : (can('m3') || can('m2'));
   if (target) {

@@ -1,6 +1,6 @@
 // ===== まなびポコ（旧 BRAIN QUEST：零式） 共通の部品 =====
 
-const APP_VERSION = 'v43.57';
+const APP_VERSION = 'v43.58';
 const TOTAL_QUESTIONS = 10;
 const DONT_KNOW = '__DONTKNOW__';
 
@@ -157,12 +157,15 @@ const GENERATORS = {
 
 // ===== 難易度管理 =====
 const DIFF_KEY = 'manabi_diff';
-const DIFF_LABELS = ['やさしい', 'ふつう', 'むずかしい', 'ちょうむずかしい'];
-const DIFF_STARS  = ['⭐', '⭐⭐', '⭐⭐⭐', '🔥'];
+const DIFF_LABELS = ['やさしい', 'ふつう', 'むずかしい', 'ちょうむずかしい', 'げきむず'];
+const DIFF_STARS  = ['⭐', '⭐⭐', '⭐⭐⭐', '🔥', '🔥🔥'];
 
 // その学年・教科の いちばん 上の レベル（ふつうは 2＝むずかしい。ちょうむずかしい(3)が ある のは 算数の 1〜6年）
 const SUPER_LEVEL = { math: [1, 2, 3, 4, 5, 6], kanji: [2, 3, 4, 5, 6, 7] };
+// 「げきむず」(4)が ある 学年・教科（js/geki.js）
+const GEKI_LEVEL = { math: [3], kanji: [3] };
 function maxDiff(grade, subject) {
+  if ((GEKI_LEVEL[subject] || []).includes(Number(grade))) return 4;
   return (SUPER_LEVEL[subject] || []).includes(Number(grade)) ? 3 : 2;
 }
 

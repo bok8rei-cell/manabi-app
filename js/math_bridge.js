@@ -143,7 +143,7 @@ function orderTwoSVG(a, b) {
   const n = a + b - 1, hx = 14 + (a - 1) * 18;
   let s = _bText(6, 13, `← まえから ${a}ばんめ`, 'start', '#1D4ED8');
   for (let i = 0; i < a; i++) s += _bPerson(i, 30, i === a - 1 ? '#EF4444' : '#93C5FD', i === a - 1);
-  s += `<path d="M${hx} 41 V63" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 3"/>` + _bText(hx + 6, 56, 'おなじ 人', 'start', '#B91C1C');
+  s += `<path d="M${hx} 41 V63" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 3"/>` + (hx + 60 > _bLineW(n) ? _bText(hx - 6, 56, 'おなじ 人', 'end', '#B91C1C') : _bText(hx + 6, 56, 'おなじ 人', 'start', '#B91C1C'));
   for (let i = a - 1; i < n; i++) s += _bPerson(i, 74, i === a - 1 ? '#EF4444' : '#86EFAC', i === a - 1);
   s += _bText(_bLineW(n) - 6, 98, `うしろから ${b}ばんめ →`, 'end', '#15803D');
   return _bLineBox(n, 104, s);
@@ -263,7 +263,7 @@ function bLcmList() {
   lastMathType = 'bLcmList';
   let a, b, l;
   do { a = randInt(2, 9); b = randInt(2, 9); l = a * b / _bGcd(a, b); } while (a === b || l > 45 || l === Math.max(a, b) || l / Math.min(a, b) > 8);
-  const list = (x) => { const out = []; for (let k = x; k <= l + x; k += x) out.push(k); return out.join('、') + '…'; };   // こたえの すこし さきまで ならべる
+  const list = (x) => { const end = l + x * randInt(1, 3); const out = []; for (let k = x; k <= end; k += x) out.push(k); return out.join('、') + '…'; };   // こたえの さきまで ならべる（長さは まちまち）
   return _bP(`${a}と ${b}の 公倍数で いちばん 小さい かずは？\n${a}の 倍数：${list(a)}\n${b}の 倍数：${list(b)}`, l, 'bLcmList', { a, b, l });
 }
 MATH_STEPS.bLcmList = (p) => { const { a, b, l } = p.params; return { value: l, lines: ['ふたつの ならびに どちらも 出てくる かずを さがそう', 'ちいさい ほうから じゅんに くらべていくよ', `${a}の 倍数にも ${b}の 倍数にも ある いちばん 小さい かずは ${l}`] }; };
@@ -294,7 +294,7 @@ function fracTapeSVG(n, d, l) {
 function bFracDen() {
   lastMathType = 'bFracDen';
   const { a, b, l, x, y } = _bFracPair();
-  const list = (k) => { const o = []; for (let m = k; m <= l + k; m += k) o.push(m); return o.join('、') + '…'; };
+  const list = (k) => { const end = l + k * randInt(1, 3); const o = []; for (let m = k; m <= end; m += k) o.push(m); return o.join('、') + '…'; };   // 列の 長さを かえる（ばしょで こたえが わからない ように）
   return _bP(`${x}/${a} と ${y}/${b} の 分母を そろえます。\nいちばん 小さい 分母は いくつ？\n${a}の 倍数：${list(a)}\n${b}の 倍数：${list(b)}`, l, 'bFracDen', { a, b, l });
 }
 MATH_STEPS.bFracDen = (p) => { const { a, b, l } = p.params; return { value: l, lines: ['分母を そろえる ことを「通分」と いうよ', `${a}の 倍数と ${b}の 倍数の、どちらにも ある かずを さがそう`, `いちばん 小さい おなじ かずは ${l}`] }; };

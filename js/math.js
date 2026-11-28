@@ -1176,6 +1176,10 @@ function generateMathProblem(grade, diff = 1) {
       const f = genFigure(grade, diff);
       if (f) { f.key = lastMathType; f.unitLabel = MATH_UNIT_LABELS[lastMathType] || ''; return f; }
     }
+    if (diff >= 4 && typeof genGeki === 'function') {   // げきむず（js/geki.js）
+      const gk = genGeki(grade);
+      if (gk) { gk.key = lastMathType; gk.unitLabel = MATH_UNIT_LABELS[lastMathType] || ''; return gk; }
+    }
     if (diff >= 3) {   // ちょうむずかしい（js/math_super.js）。ない学年は むずかしい(2)で 出す
       const sp = (typeof genSuper === 'function') ? genSuper(grade) : null;
       if (sp) { sp.key = lastMathType; sp.unitLabel = MATH_UNIT_LABELS[lastMathType] || ''; return sp; }

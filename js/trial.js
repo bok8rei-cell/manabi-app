@@ -59,7 +59,7 @@ function renderTrialBar() {
   bar.appendChild(el('span', 'trial-label', '👀 おためし中（きろくは のこりません）'));
   const sel = document.createElement('select');
   sel.setAttribute('aria-label', 'レベル');
-  [['', 'レベル：ふつうの すすみ方'], ['0', 'やさしい'], ['1', 'ふつう'], ['2', 'むずかしい'], ['3', 'ちょうむずかしい']].forEach(([v, name]) => {
+  [['', 'レベル：ふつうの すすみ方'], ['0', 'やさしい'], ['1', 'ふつう'], ['2', 'むずかしい'], ['3', 'ちょうむずかしい'], ['4', 'げきむず']].forEach(([v, name]) => {
     const o = document.createElement('option'); o.value = v; o.textContent = name; if ((trialLevel === null ? '' : String(trialLevel)) === v) o.selected = true; sel.appendChild(o);
   });
   sel.addEventListener('change', () => {

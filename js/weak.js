@@ -28,7 +28,7 @@ function weakTargets(grade, name) {
   const u = loadUnits(name);
   const out = [];
   const diff = getDiff(grade, "math");
-  const prod = new Set([...producibleUnits(grade, diff), ...(diff > 2 ? producibleUnits(grade, 2) : [])]);   // ちょうむずかしい の 子も、ふつうの たんげんを とっくん できる
+  const prod = new Set([...producibleUnits(grade, diff), ...(diff > 2 ? producibleUnits(grade, 2) : []), ...(diff > 3 ? producibleUnits(grade, 3) : [])]);   // ちょうむずかしい の 子も、ふつうの たんげんを とっくん できる
   Object.keys(u).forEach(k => {
     const [g, subj, unit] = k.split('|');
     if (Number(g) !== grade || subj !== 'math') return;
@@ -53,7 +53,7 @@ function buildWeakSession(grade) {
     let got = 0;
     for (let tries = 0; tries < 400 && got < mainN[ti]; tries++) {
       const key = keys[randInt(0, keys.length - 1)];
-      const p = mathProblemOfType(grade, diff, key, null) || (diff > 2 ? mathProblemOfType(grade, 2, key, null) : null);
+      const p = mathProblemOfType(grade, diff, key, null) || (diff > 3 ? mathProblemOfType(grade, 3, key, null) : null) || (diff > 2 ? mathProblemOfType(grade, 2, key, null) : null);
       if (p && p.unitLabel === t.unit && add(p)) got++;
     }
     const gens = (typeof BRIDGE_MAP !== 'undefined' && !(t.unit === '分数のたし算ひき算' && grade !== 5) && BRIDGE_MAP[t.unit]) || [];

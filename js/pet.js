@@ -213,7 +213,7 @@ function superLevelCount() {
   let n = 0;
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.indexOf(prefix) === 0 && localStorage.getItem(k) === '3') n++;
+    if (k && k.indexOf(prefix) === 0 && Number(localStorage.getItem(k)) >= 3) n++;
   }
   return n;
 }

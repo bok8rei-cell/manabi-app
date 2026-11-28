@@ -2,7 +2,7 @@
 
 const byId = (id) => document.getElementById(id);
 
-const CHALLENGE_QUESTION_COUNTS = { 0: 15, 1: 20, 2: 25, 3: 25 };
+const CHALLENGE_QUESTION_COUNTS = { 0: 15, 1: 20, 2: 25, 3: 25, 4: 25 };
 const HINT_COST = 100;   // ヒント1回のコイン
 const HINT_MAX = 3;      // 1もんで つかえる ヒントの回数（さいだい 300コイン）
 const CORRECT_WORDS = ['せいかい！', 'やったね！', 'すごい！', 'いいね！'];

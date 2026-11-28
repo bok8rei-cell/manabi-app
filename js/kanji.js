@@ -900,6 +900,7 @@ function generateKanjiSuper(grade) {
 }
 
 function generateKanjiProblem(grade, diff = 1) {
+  if (diff >= 4 && typeof generateKanjiGeki === 'function') { const g = generateKanjiGeki(grade); if (g) return g; }   // げきむず（js/geki.js）
   if (diff >= 3 && grade >= 2 && grade <= 7) return generateKanjiSuper(grade);
   if (grade >= 1 && grade <= 7 && typeof generateDokkaiProblem === 'function' && Math.random() < 0.16) return generateDokkaiProblem(grade);   // 読解（js/dokkai.js）
   if (grade >= 8) return generateKokugoJHProblem(grade, diff);   // 中2・中3（kokugo_jh.js）
