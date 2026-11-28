@@ -79,6 +79,7 @@ function startMistakeReview(limit) {
 
 function startMissionItem(item) {
   const grade = state.grade;
+  if (item.kind === 'soroban') { openSoroban(); showToast(`そろばんで ${item.n - (item.got || 0)}もん せいかい すると クリア！`); return; }   // js/soroban.js
   if (item.kind === 'review') {
     const due = dueMistakes(grade).slice(0, item.n);
     if (due.length === 0) {

@@ -551,14 +551,50 @@ function sbJudge(val, area, fb, opt) {
   next.scrollIntoView({ block: 'nearest' });
 }
 
+// ---- きょうの ミッションの そろばん ----
+// 3つの ミッションの うち、算数 いがいの 1つを「そろばん 5もん せいかい」に かえる（かずは 3つの まま。さいごに ならべる）。
+// 理科社会などの m3 を かえる。m3 が「にがて ふくしゅう」なら m2 を かえる。もう クリアした ものは かえない
+const SB_MISSION_N = 5;
+function ensureSorobanItem(mission, grade) {
+  if (!mission || mission.sbChecked) return false;
+  const can = (id) => { const it = mission.items.find(x => x.id === id); return it && it.kind === 'subject' && it.subject !== 'math' && !it.done ? it : null; };
+  const target = mission.bonus ? null : (can('m3') || can('m2'));
+  if (target) {
+    mission.items.splice(mission.items.indexOf(target), 1);
+    mission.items.push({ id: target.id, kind: 'soroban', n: SB_MISSION_N, got: 0, done: false });
+  }
+  mission.sbChecked = true;
+  writeJSON(missionKey(grade), mission);
+  return !!target;
+}
+// そろばんで せいかいした かずを ミッションに たす。{ done: この かいで クリア, all: 3つ ぜんぶ そろった, left: のこり }
+function sbMissionProgress(correct) {
+  const grade = state.grade;
+  if (!grade || !correct) return null;
+  const mission = getMission(grade);
+  const item = mission.items.find(it => it.kind === 'soroban');
+  if (!item || item.done) return null;
+  item.got = Math.min(item.n, (item.got || 0) + correct);
+  writeJSON(missionKey(grade), mission);
+  if (item.got < item.n) return { done: false, all: false, left: item.n - item.got };
+  return { done: true, all: completeMissionItem(grade, item.id).allDone, left: 0 };
+}
+
 // ごほうび（ふつうの べんきょうと おなじ あつかい）
 function sbReward(correct, total, extra) {
   recordHistory(correct, total);
-  const award = awardPet({ xp: correct, coins: correct * 3 + (extra || 0), perfect: false, mission: false, cleared: 0, levelKey: '' });
+  const ms = sbMissionProgress(correct);
+  const bonus = ms && ms.all ? 30 : 0;   // ミッション ぜんぶ クリアの コイン（ふつうの べんきょうと おなじ）
+  const award = awardPet({ xp: correct, coins: correct * 3 + (extra || 0) + bonus, perfect: false, mission: !!bonus, cleared: 0, levelKey: '' });
+  if (award) award.sbMission = ms;
   if (typeof autoSync === 'function') autoSync();
   return award;
 }
 function sbRewardLines(root, correct, award, extra) {
+  const ms = award && award.sbMission;
+  if (ms && ms.done) root.appendChild(el('div', 'note gold', ms.all ? '🎉 きょうの ミッション ぜんぶ クリア！ +30コイン' : '⭐ ミッションの そろばん クリア！'));
+  else if (ms) root.appendChild(el('div', 'note', `⭐ ミッションの そろばん：あと ${ms.left}もん せいかい`));
+  if (ms && ms.done && !ms.all) { const h = el('button', 'main-btn wide', 'つぎの ミッションへ（ホーム）'); h.addEventListener('click', () => showTab('home')); root.appendChild(h); }
   { const sn = (typeof sameSubjectNote === 'function') ? sameSubjectNote('soroban') : ''; if (sn) root.appendChild(el('div', 'note', sn)); }
   root.appendChild(el('div', 'note gold', `💰 +${correct * 3 + (extra || 0)}コイン${extra ? `（ごうかく ボーナス +${extra}）` : ''}`));
   ((award && award.bonuses) || []).forEach(b => root.appendChild(el('div', 'note gold', `🎁 ${b.label} +${b.coins}コイン`)));

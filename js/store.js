@@ -88,7 +88,7 @@ function missionKey(grade) { return `manabi_mission_${playerTag()}_g${grade}_${l
 
 function getMission(grade) {
   const saved = readJSON(missionKey(grade), null);
-  if (saved && Array.isArray(saved.items)) { if (typeof ensureWeakItem === 'function') ensureWeakItem(saved, grade); return saved; }
+  if (saved && Array.isArray(saved.items)) { if (typeof ensureWeakItem === 'function') ensureWeakItem(saved, grade); if (typeof ensureSorobanItem === 'function') ensureSorobanItem(saved, grade); return saved; }
   // その学年に ある 教科から えらぶ（中2・中3 など、国語・理科社会が まだ ない学年は 英語に する）。同じ教科は 2回 えらばない
   const used = [];
   const choose = (...cands) => {
@@ -109,6 +109,7 @@ function getMission(grade) {
   const mission = { items, bonus: false };
   writeJSON(missionKey(grade), mission);
   if (typeof ensureWeakItem === 'function') ensureWeakItem(mission, grade);   // にがてが あれば「にがて とっくん」を くわえる（js/weak.js）
+  if (typeof ensureSorobanItem === 'function') ensureSorobanItem(mission, grade);   // 3つの うち 1つは そろばん（js/soroban.js）
   return mission;
 }
 
