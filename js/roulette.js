@@ -1,14 +1,17 @@
 // ===== ルーレット：1日1かい、コインや かざりが あたる =====
-// ・ノーマルルーレット：その日の「そだちポイント 3つ」が そろったら 1かい（コイン 50〜500）
+// ・ノーマルルーレット：その日の「そだちポイント 3つ」が そろったら 1かい（コイン 50〜500。「もう1かい」が 出たら 200いじょうの ルーレットを もう いちど）
 // ・スペシャルルーレット：その日の べんきょうが 60ぷん に なったら 1かい（コイン 200〜1000 か、かざりが 1つ）
 // けっかは「なまえ・日付・ルーレットの しゅるい」から きまる（とじても やりなおしても かわらない。ほかの たんまつでも おなじ）。
 // もらった きろくは pet.paid.roulette（'日付:n' / '日付:s'）に のこし、どうきしても 2かい もらえない。
 
 const ROULETTE_SPECIAL_SEC = 3600;
-// 10この わくの うち 1こが あたる（コインの ごうけい ÷ 10 が へいきん：ノーマル 約150、スペシャル 約410）
+// 10この わくの うち 1こが あたる（へいきん：ノーマル 約174＝もう1かい ぶんも 入れて、スペシャル 約410）
+// おなじ かずが となりに ならばない じゅんに する
+// nb＝ノーマルで「もう1かい」が 出た ときの ルーレット（ぜんぶ 200 いじょう。へいきん 290）
 const ROULETTE_WHEELS = {
-  n: { name: 'ノーマル ルーレット', slots: [50, 50, 50, 50, 100, 100, 100, 200, 300, 500] },
-  s: { name: 'スペシャル ルーレット', slots: [200, 200, 200, 300, 300, 300, 500, 500, 1000, 'item'] }
+  n: { name: 'ノーマル ルーレット', slots: [50, 200, 100, 'again', 50, 300, 100, 500, 50, 100] },
+  nb: { name: 'もう1かい ルーレット', slots: [200, 300, 200, 500, 200, 300, 200, 500, 200, 300] },
+  s: { name: 'スペシャル ルーレット', slots: [200, 300, 500, 200, 1000, 300, 200, 'item', 500, 300] }
 };
 const ROULETTE_COLORS = ['#FFD66B', '#FF9F7A', '#8FD3A8', '#8CC7F0', '#C9A7F0'];
 const ROULETTE_ITEM_MAX_PRICE = 1500;   // かざりの あたりは この ねだんまで（でんせつ・スーパーレアは でない）
@@ -42,12 +45,17 @@ function rouletteItemChoices(name) {
   return SHOP_ITEMS.filter(it => !it.gift && !it.special && !it.limited && faceSlots.includes(it.slot) && it.price <= ROULETTE_ITEM_MAX_PRICE && !own[it.id]);
 }
 
-// けっかを きめる（まだ わたさない）：{ idx, coins, itemId, label }
+// けっかを きめる（まだ わたさない）：{ idx, coins, itemId, label, again }（again＝もう1かい ルーレットの とまる ばんごう）
 function roulettePlan(kind, name) {
   const date = localDateStr();
   const slots = ROULETTE_WHEELS[kind].slots;
   const idx = Math.floor(rouletteRand(date, kind, name) * slots.length);
   const slot = slots[idx];
+  if (slot === 'again') {
+    const bonus = ROULETTE_WHEELS.nb.slots;
+    const idx2 = Math.floor(rouletteRand(date, 'nb', name) * bonus.length);
+    return { idx, coins: bonus[idx2], itemId: '', label: `${bonus[idx2]}コイン`, again: { idx: idx2 } };
+  }
   if (slot === 'item') {
     const list = rouletteItemChoices(name);
     if (list.length > 0) {
@@ -136,8 +144,12 @@ function rouletteWheelSVG(kind) {
   slots.forEach((slot, i) => {
     const a0 = i * step - step / 2, a1 = i * step + step / 2;
     const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R);
-    const fill = slot === 'item' ? '#FF8FB8' : ROULETTE_COLORS[i % ROULETTE_COLORS.length];
-    g += `<path d="M0 0 L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="${fill}" stroke="#fff" stroke-width="2"/>`;
+    const fill = slot === 'item' ? '#FF8FB8' : slot === 'again' ? '#FFFFFF' : ROULETTE_COLORS[i % ROULETTE_COLORS.length];
+    g += `<path d="M0 0 L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="${fill}" stroke="${slot === 'again' ? '#E5484D' : '#fff'}" stroke-width="2"/>`;
+    if (slot === 'again') {
+      g += `<g transform="rotate(${i * step})" text-anchor="middle" font-size="12" font-weight="800" fill="#C62F34"><text x="0" y="-76">もう</text><text x="0" y="-61">1かい</text></g>`;
+      return;
+    }
     const label = slot === 'item' ? '🎁' : String(slot);
     g += `<text transform="rotate(${i * step}) translate(0 -66)" text-anchor="middle" dominant-baseline="middle" font-size="${slot === 'item' ? 22 : 17}" font-weight="800" fill="#3b2f2a">${label}</text>`;
   });
@@ -166,30 +178,55 @@ function openRoulette(kind) {
   card.appendChild(close);
   wrap.appendChild(card);
   document.body.appendChild(wrap);
-  let spun = false, spinning = false;
+  let spun = false, spinning = false, bonus = null;   // bonus＝「もう1かい」の まだ まわして いない けっか
   const done = () => { wrap.remove(); if (typeof renderHome === 'function') renderHome(); };
   close.addEventListener('click', () => { if (!spinning) done(); });
+  // ルーレットを まわして idx の わくで とめる → とまったら after
+  const turnTo = (key, idx, after) => {
+    const step = 360 / ROULETTE_WHEELS[key].slots.length;
+    const turn = 360 * 5 - idx * step + (Math.random() * 0.6 - 0.3) * step;
+    const wheel = stage.querySelector('.roulette-wheel');
+    wheel.getBoundingClientRect();   // かきかえた すぐ あとでも まわる ように
+    wheel.style.transition = 'transform 4s cubic-bezier(0.15, 0.7, 0.2, 1)';
+    wheel.style.transform = `rotate(${turn}deg)`;
+    spinning = true;
+    go.disabled = true; close.disabled = true;
+    if (typeof FX !== 'undefined') FX.tap();
+    setTimeout(() => { spinning = false; go.disabled = false; after(); }, 4200);
+  };
+  const showHit = plan => {
+    result.textContent = `🎉 ${plan.label} が あたった！`;
+    result.classList.add('hit');
+    if (typeof FX !== 'undefined') { if (plan.medal || plan.itemId || plan.coins >= 500) FX.levelUp(); else FX.correct(); }
+    close.disabled = false;
+    go.textContent = 'やったー！';
+    close.style.display = 'none';
+  };
   go.addEventListener('click', () => {
+    if (bonus) {   // もう1かい（コインは さいしょに まわした ときに わたして ある）
+      const plan = bonus;
+      bonus = null;
+      result.textContent = 'どれが あたるかな…';
+      turnTo('nb', plan.again.idx, () => showHit(plan));
+      return;
+    }
     if (spun) { done(); return; }
     const plan = rouletteSpin(kind);
     if (!plan) { result.textContent = 'いまは まわせないよ'; go.textContent = 'とじる'; spun = true; return; }
-    spun = true; spinning = true;
-    go.disabled = true; close.disabled = true;
-    const step = 360 / w.slots.length;
-    const turn = 360 * 5 - plan.idx * step + (Math.random() * 0.6 - 0.3) * step;
-    const wheel = stage.querySelector('.roulette-wheel');
-    wheel.style.transition = 'transform 4s cubic-bezier(0.15, 0.7, 0.2, 1)';
-    wheel.style.transform = `rotate(${turn}deg)`;
-    if (typeof FX !== 'undefined') FX.tap();
-    setTimeout(() => {
-      spinning = false;
-      result.textContent = `🎉 ${plan.label} が あたった！`;
+    spun = true;
+    turnTo(kind, plan.idx, () => {
+      if (!plan.again) { showHit(plan); return; }
+      bonus = plan;
+      result.textContent = '🔁 もう1かい！\nつぎは ぜんぶ 200コイン いじょう！';
       result.classList.add('hit');
-      if (typeof FX !== 'undefined') { if (plan.medal || plan.itemId || plan.coins >= 500) FX.levelUp(); else FX.correct(); }
-      go.disabled = false; close.disabled = false;
-      go.textContent = 'やったー！';
+      if (typeof FX !== 'undefined') FX.levelUp();
       close.style.display = 'none';
-    }, 4200);
+      // 200 いじょうの ルーレットに かえる
+      setTimeout(() => { if (bonus) { stage.innerHTML = rouletteWheelSVG('nb'); card.querySelector('.roulette-title').textContent = `🎰 ${ROULETTE_WHEELS.nb.name}`; } }, 900);
+      go.textContent = 'もう1かい まわす！';
+      go.disabled = true;
+      setTimeout(() => { go.disabled = false; }, 950);
+    });
   });
 }
 
