@@ -1,6 +1,6 @@
 // オフラインでも使えるようにするための サービスワーカー
 // ファイルを更新したら CACHE_NAME のバージョンを上げてください
-const CACHE_NAME = 'manabi-app-v43.60';
+const CACHE_NAME = 'manabi-app-v43.61';
 
 const ASSETS = [
   './',
@@ -30,6 +30,7 @@ const ASSETS = [
   './js/testweek.js',
   './js/burger.js',
   './js/roulette.js',
+  './js/ladder.js',
   './js/weekly.js',
   './js/balance.js',
   './js/shop.js',

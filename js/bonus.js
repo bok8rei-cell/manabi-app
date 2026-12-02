@@ -16,7 +16,7 @@ const LAST_BOSS_GROWTH = 5;
 
 function petPaid(p) {
   const o = (p.paid && typeof p.paid === 'object') ? p.paid : {};
-  ['streak', 'level', 'badge', 'quest', 'roulette', 'burger', 'grad', 'advent'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
+  ['streak', 'level', 'badge', 'quest', 'roulette', 'burger', 'grad', 'advent', 'ladder'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
   p.paid = o;
   return o;
 }
@@ -129,4 +129,5 @@ function renderFoodPanel() {
   root.appendChild(card);
   if (typeof appendLuckyCard === 'function') appendLuckyCard(root);   // js/balance.js
   if (typeof appendRouletteCard === 'function') appendRouletteCard(root);   // js/roulette.js
+  if (typeof appendLadderCard === 'function') appendLadderCard(root);   // js/ladder.js（にがて ごほうび）
 }

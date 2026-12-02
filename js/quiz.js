@@ -472,6 +472,9 @@ function checkAnswer() {
   noteRush(s, ok);
   if (typeof sameSubjectTick === 'function') sameSubjectTick(s.currentSubject, () => { session = null; showTab('home'); });   // おなじ きょうかばかり やって いないか（js/balance.js）
   if (!s.fromMistakes) noteSkipTrial(s.currentSubject, s.grade, p.key, ok && s.hintStage === 0);   // 「まだ ならってない」の おためし
+  if (typeof ladderCounts === 'function' && ladderCounts(s)) {   // にがて ごほうびの 階段（js/ladder.js。たんげんの きろくより さきに）
+    ladderRecord(s.currentSubject, s.grade, ok && s.hintStage === 0).forEach(x => { (s.ladderPaid = s.ladderPaid || []).push(x); showToast(`🪜 ${x.label} に とうたつ！ +${x.coins}コイン`); FX.levelUp(); });
+  }
   if (!s.fromMistakes && s.mode !== 'challenge') recordUnit(s.currentSubject, s.grade, p.unitLabel, ok && s.hintStage === 0);   // たんげんべつの きろく（ぶんせき用）。昇段チャレンジは まだ ならっていない レベルなので 入れない
   if (!s.fromMistakes && s.mode !== 'challenge' && ok && s.hintStage === 0 && typeof checkGraduation === 'function') {   // にがてを そつぎょう（js/weak.js）
     const gu = checkGraduation(s.currentSubject, s.grade, p.unitLabel);
@@ -691,6 +694,7 @@ function finishSession() {
   const limitedShare = correct > 0 ? (s.limitedCount || 0) / correct : 0;
   let coins = Math.floor(units * 3 + 1e-6) + (rate >= 0.8 && total >= 5 && limitedShare <= 0.5 ? 20 : 0); // 3もんでは はやくかせげすぎないよう、ボーナスなし
   if (passed) coins += 50;
+  if (s.weak && typeof ladderStamp === 'function' && total >= 5 && rate >= STAMP_MIN_RATE) s.stamp = ladderStamp();   // にがて とっくん スタンプ（js/ladder.js）
   let missionBonus = false;
   if (s.mode === 'mission' && s.missionItemId) {
     if (completeMissionItem(s.grade, s.missionItemId).allDone) {
@@ -760,6 +764,8 @@ function renderResult(r) {
     const set = testSetById(s.testSetId), pr = testsetProgress(set);
     root.appendChild(el('div', 'note warm', `📝 ${set.title}：じりきで せいかい ${pr.done} / ${pr.total} もん（のこり ${pr.total - pr.done}もん）`));
   }
+  (s.ladderPaid || []).forEach(x => root.appendChild(el('div', 'note gold', `🪜 ${x.label} に とうたつ！ +${x.coins}コイン`)));
+  if (s.stamp) root.appendChild(el('div', 'note gold', `🎯 とっくん スタンプ ${s.stamp.pos}こめ！${s.stamp.coins ? ` +${s.stamp.coins}コイン` : ''}`));
   (s.graduated || []).forEach(u => root.appendChild(el('div', 'note gold', `🎓 「${u}」を そつぎょう！ +${GRAD_COINS}コイン`)));
   if (s.weak && s.weakUnits) {
     const us = loadUnits();

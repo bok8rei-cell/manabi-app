@@ -950,3 +950,11 @@ body.trial-on { padding-top: 44px; }
 .limited-left { font-size: 0.72rem; font-weight: 800; color: #B45309; text-align: center; margin: 2px 0; }
 .shop-card-tier.tier-limited { background: linear-gradient(90deg, #FDE68A, #FCA5A5); color: #7C2D12; }
 .shop-card-tier.tier-xmas { background: linear-gradient(90deg, #FECACA, #BBF7D0); color: #14532D; }
+
+/* にがて ごほうび（js/ladder.js） */
+.ladder-name { font-weight: 800; margin: 8px 0 4px; }
+.ladder-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.ladder-chip { background: #f3ece4; border-radius: 999px; padding: 4px 10px; font-size: .85rem; font-weight: 700; color: #6b5a4e; }
+.ladder-chip.got { background: #dff3e0; color: #256b34; }
+.ladder-chip.ready { background: #fff1c2; color: #8a5a00; }
+.ladder-stamps { font-size: 1.4rem; letter-spacing: 4px; margin-bottom: 2px; }
