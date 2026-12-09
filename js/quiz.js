@@ -472,6 +472,7 @@ function checkAnswer() {
   noteRush(s, ok);
   if (typeof sameSubjectTick === 'function') sameSubjectTick(s.currentSubject, () => { session = null; showTab('home'); });   // おなじ きょうかばかり やって いないか（js/balance.js）
   if (!s.fromMistakes) noteSkipTrial(s.currentSubject, s.grade, p.key, ok && s.hintStage === 0);   // 「まだ ならってない」の おためし
+  if (ok && s.hintStage === 0 && typeof recordQuestCorrect === 'function') recordQuestCorrect(s.grade);   // バーガークエストの「じぶんの 学年の せいかい数」（js/burger.js）
   if (typeof ladderCounts === 'function' && ladderCounts(s)) {   // にがて ごほうびの 階段（js/ladder.js。たんげんの きろくより さきに）
     ladderRecord(s.currentSubject, s.grade, ok && s.hintStage === 0).forEach(x => { (s.ladderPaid = s.ladderPaid || []).push(x); showToast(`🪜 ${x.label} に とうたつ！ +${x.coins}コイン`); FX.levelUp(); });
   }

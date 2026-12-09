@@ -28,7 +28,7 @@ function collectSyncData() {
 }
 
 // ---- ポコ・にがて・毎日の連続日数も同期する ----
-const EXTRA_PREFIXES = ['manabi_pet_', 'manabi_mistakes_', 'manabi_daystreak_', 'manabi_history_', 'manabi_grade_', 'manabi_skip_', 'manabi_recent_', 'manabi_week_', 'manabi_solo_', 'manabi_shop_', 'manabi_subj_', 'manabi_taper_', 'manabi_unit_', 'manabi_focus_', 'manabi_msg_', 'manabi_time_', 'manabi_first_', 'manabi_testset_', 'manabi_burger', 'manabi_pdays_', 'manabi_shopseen_', 'manabi_wrong_', 'manabi_soroban_', 'manabi_daysubj_', 'manabi_advent_', 'manabi_ladder_', 'manabi_rankday'];
+const EXTRA_PREFIXES = ['manabi_pet_', 'manabi_mistakes_', 'manabi_daystreak_', 'manabi_history_', 'manabi_grade_', 'manabi_skip_', 'manabi_recent_', 'manabi_week_', 'manabi_solo_', 'manabi_shop_', 'manabi_subj_', 'manabi_taper_', 'manabi_unit_', 'manabi_focus_', 'manabi_msg_', 'manabi_time_', 'manabi_first_', 'manabi_testset_', 'manabi_burger', 'manabi_pdays_', 'manabi_shopseen_', 'manabi_wrong_', 'manabi_soroban_', 'manabi_daysubj_', 'manabi_advent_', 'manabi_ladder_', 'manabi_rankday', 'manabi_qcorrect_'];
 
 function parseJSONOr(raw, fallback) {
   try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
@@ -146,7 +146,7 @@ function mergeExtra(key, rawA, rawB) {
     });
     return JSON.stringify(out);
   }
-  if (key.indexOf('manabi_daysubj_') === 0) {   // きょうかごとの 1日の もんだい数：日付×教科で 大きい ほう
+  if (key.indexOf('manabi_daysubj_') === 0 || key.indexOf('manabi_qcorrect_') === 0) {   // きょうかごとの 1日の もんだい数：日付×教科で 大きい ほう
     const a = parseJSONOr(rawA, {}), b = parseJSONOr(rawB, {});
     const out = {};
     new Set([...Object.keys(a), ...Object.keys(b)]).forEach(d => {
