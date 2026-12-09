@@ -2,7 +2,8 @@
 // ・おうちの人が 親の画面から「クエストを 出す」（なまえ・ごほうびの なまえ・開始日・必要な日数を えらぶ）。
 // ・7日の うち「そだちポイント3つの 日」が 必要日数（ふつう5日）いじょう ある子が、ぜんいん そろったら「バーガーセット券」。
 //   4人でも だめ。ぜんいんが そろったときだけ。
-// ・「できた日」は、3ポイントに くわえて「じぶんの 学年の もんだいを min もん じりきで せいかい」（出す ときに 20/30/40/50 を えらぶ）。
+// ・「できた日」は、3ポイントに くわえて「じぶんの 学年の もんだいを min もん じりきで せいかい」（子どもごとに 20/30/40/50。出した あとも 親の画面で かえられる）。
+//   かえた 数は つぎの 日から（まだ はじまって いなければ 初日から）。すぎた 日と きょうの はんていは かわらない：q.mins = { なまえ: [{ from: 日付, min }] }（なければ q.min）。
 //   学年は 出す ときに おうちの人が きめる（q.grades。子どもが 学年を きりかえても かわらない）。そろばんは 数えない。
 //   かず：`manabi_qcorrect_{なまえ}` = { 日付: { 学年: せいかい数 } }（どうきは 大きい ほう）
 // ・7日ぜんぶ 3ポイントの 子は、さらに「サイドメニュー券」（セット券が 出たときだけ）。
@@ -18,6 +19,7 @@ const BURGER_NEED_DEFAULT = 5;
 const BURGER_COIN_NEED = 100;
 const BURGER_COIN_FULL = 100;
 const BURGER_MIN_DEFAULT = 30;
+const BURGER_MIN_CHOICES = [20, 30, 40, 50];
 const BURGER_SHOW_AFTER_END = 3;   // おわって から ふつうは 3日 みせる（券が のこって いるあいだは ずっと）
 
 // ---- 3ポイントの 日 ----
@@ -62,9 +64,29 @@ function recordQuestCorrect(grade) {
   writeJSON(qcorrectKey(), o);
 }
 function burgerCount(q, name, date) { return ((loadQcorrect(name)[date] || {})[(q.grades || {})[name]]) || 0; }
-function burgerDayDone(q, name, date) { return isPointDay(name, date) && (!q.min || burgerCount(q, name, date) >= q.min); }
+// その子の その日の ひつような 数
+function burgerMin(q, name, date) {
+  if (!q.min) return 0;
+  const list = ((q.mins || {})[name] || []).filter(e => e.from <= date).sort((a, b) => a.from < b.from ? -1 : 1);
+  return list.length ? list[list.length - 1].min : q.min;
+}
+// かえた 数が きく はじめの 日
+function burgerChangeFrom(q) { const t = addDaysStr(localDateStr(), 1); return q.start >= localDateStr() ? q.start : t; }
+// 数を かえる（changes = { なまえ: 数 }）
+function burgerSetMins(q, changes) {
+  const from = burgerChangeFrom(q);
+  q.mins = Object.assign({}, q.mins);
+  Object.keys(changes).forEach(n => { q.mins[n] = (q.mins[n] || []).filter(e => e.from < from).concat([{ from, min: changes[n] }]); });
+  return q;
+}
+function burgerDayDone(q, name, date) { return isPointDay(name, date) && (!q.min || burgerCount(q, name, date) >= burgerMin(q, name, date)); }
 // 「できた日」の じょうけんの ことば
-function burgerRule(q) { return q.min ? `そだちポイント 3つ ＋ じぶんの 学年の もんだい ${q.min}もん せいかい` : 'そだちポイント 3つ'; }
+function burgerRule(q) {
+  if (!q.min) return 'そだちポイント 3つ';
+  const t = localDateStr() < q.start ? q.start : localDateStr();
+  const nums = Array.from(new Set(q.names.map(n => burgerMin(q, n, t))));
+  return `そだちポイント 3つ ＋ じぶんの 学年の もんだい ${nums.length === 1 ? `${nums[0]}もん` : 'きめた 数（人ごと）'} せいかい`;
+}
 
 // ---- クエストの きろく ----
 function loadBurger() {
@@ -188,6 +210,7 @@ function appendBurgerCard(root) {
   card.appendChild(el('div', 'bq-title', `🍔 ${q.title}`));
 
   if (st.phase === 'soon') {
+    if (q.min && q.names.includes(state.playerName.trim())) card.appendChild(el('div', 'bq-note', `あなたは 1日 ${burgerMin(q, state.playerName.trim(), q.start)}もん（じぶんの 学年の もんだい）`));
     card.appendChild(el('div', 'bq-count', st.daysToStart === 1 ? 'スタートまで あと 1日！ あした から！' : `スタートまで あと ${st.daysToStart}日！`));
     card.appendChild(el('div', 'bq-note', `${Number(q.start.split('-')[1])}月${Number(q.start.split('-')[2])}日から ${q.days}日かん`));
     card.appendChild(burgerAbout(q, true));
@@ -206,8 +229,10 @@ function appendBurgerCard(root) {
   const me = state.playerName.trim();
   if (st.phase === 'going' && q.min && st.people[me]) {
     const today = st.today;
-    const pt = isPointDay(me, today), left = Math.max(0, q.min - burgerCount(q, me, today));
+    const pt = isPointDay(me, today), left = Math.max(0, burgerMin(q, me, today) - burgerCount(q, me, today));
     const g = (q.grades || {})[me];
+    const next = today < st.end ? burgerMin(q, me, addDaysStr(today, 1)) : burgerMin(q, me, today);
+    if (next !== burgerMin(q, me, today)) card.appendChild(el('div', 'bq-note', `📣 あしたから 1日 ${next}もんに なるよ`));
     card.appendChild(el('div', 'bq-count', pt && left === 0 ? '✅ きょうは できた！'
       : `きょう あと：${[left > 0 ? `${gradeLabel(g)}の もんだい ${left}もん` : '', pt ? '' : 'そだちポイント 3つ'].filter(Boolean).join(' と ')}`));
   }
@@ -285,17 +310,18 @@ function appendBurgerParent(root) {
     form.appendChild(wNeed);
     const field = (label) => { const w = el('label', 'bq-field'); w.appendChild(el('span', '', label)); const s = document.createElement('select'); w.appendChild(s); form.appendChild(w); return s; };
     const opt = (s, value, text, selected) => { const o = document.createElement('option'); o.value = String(value); o.textContent = text; o.selected = !!selected; s.appendChild(o); };
-    const sMin = field('1日に じぶんの 学年の もんだいを なんもん せいかい？');
-    [20, 30, 40, 50].forEach(n => opt(sMin, n, `${n}もん`, n === BURGER_MIN_DEFAULT));
     panel.appendChild(form);
     const names = loadPlayerNames();
-    const sGrades = {};
+    const sGrades = {}, sMins = {};
     names.forEach(n => {
       const s = field(`${n} の 学年`);
       const cur = loadGrade(n);
       opt(s, '', 'えらんでね', !cur);
       ALL_GRADES.forEach(g => opt(s, g, gradeLabel(g), g === cur));
       sGrades[n] = s;
+      const m = field(`${n} が 1日に せいかいする 数`);
+      BURGER_MIN_CHOICES.forEach(v => opt(m, v, `${v}もん`, v === BURGER_MIN_DEFAULT));
+      sMins[n] = m;
     });
     panel.appendChild(el('div', 'report-line diag-line', `さんかする 子：${names.join('、') || 'まだ いません'}（いま とうろく されている ぜんいん）`));
     const go = el('button', 'main-btn wide', '🍔 クエストを 出す');
@@ -307,12 +333,14 @@ function appendBurgerParent(root) {
       if (noGrade.length) { showToast(`${noGrade[0]} の 学年を えらんでね`); return; }
       const grades = {};
       names.forEach(n => { grades[n] = Number(sGrades[n].value); });
+      const mins = {};
+      names.forEach(n => { mins[n] = [{ from: date, min: Number(sMins[n].value) }]; });
       const nm = (iTitle.value.trim() || 'バーガークエスト');
       const daysTo = daysBetween(localDateStr(), date);
-      askConfirm(`「${nm}」を ${daysTo > 0 ? `予約する？（${daysTo}日後に スタート）` : '出す？'}\n${date}から ${BURGER_DAYS}日かん。ぜんいん（${names.length}人）が ${sNeed.value}日 以上（1日 ${sMin.value}もん せいかい）で ${iReward.value.trim() || 'バーガーセット'}けん。\n（みんなの ホームに 出ます）`, '出す', 'やめる', () => {
+      askConfirm(`「${nm}」を ${daysTo > 0 ? `予約する？（${daysTo}日後に スタート）` : '出す？'}\n${date}から ${BURGER_DAYS}日かん。ぜんいん（${names.length}人）が ${sNeed.value}日 以上（1日の 数：${names.map(n => `${n}=${sMins[n].value}`).join('、')}）で ${iReward.value.trim() || 'バーガーセット'}けん。\n（みんなの ホームに 出ます）`, '出す', 'やめる', () => {
         saveBurger({
           id: `bq-${Date.now().toString(36)}`, title: nm, reward: iReward.value.trim() || 'バーガーセット', side: iSide.value.trim() || 'サイドメニュー',
-          start: date, days: BURGER_DAYS, need: Number(sNeed.value), min: Number(sMin.value), grades, names: names.slice(), used: {}, closed: false
+          start: date, days: BURGER_DAYS, need: Number(sNeed.value), min: BURGER_MIN_DEFAULT, mins, grades, names: names.slice(), used: {}, closed: false
         });
         autoSync();
         showToast(daysTo > 0 ? `予約したよ！ ${daysTo}日後に スタート` : 'クエストを 出したよ！');
@@ -328,7 +356,7 @@ function appendBurgerParent(root) {
   const st = burgerStatus(q);
   const stateWord = { soon: `予約ずみ：${st.daysToStart}日後に はじまります`, going: 'ちょうせんちゅう', cleared: '🎉 ぜんいん クリア！', failed: 'ざんねん（ぜんいん そろいませんでした）' }[st.phase];
   panel.appendChild(el('div', 'report-line', `「${q.title}」 ${q.start} 〜 ${st.end}（${q.need}日 いじょうで ${q.reward}）／${stateWord}`));
-  if (q.min) panel.appendChild(el('div', 'report-line diag-line', `できた日：${burgerRule(q)}（${q.names.map(n => `${n}=${gradeLabel(q.grades[n])}`).join('、')}）`));
+  if (q.min) panel.appendChild(el('div', 'report-line diag-line', `できた日：${burgerRule(q)}（きょう：${q.names.map(n => `${n}=${gradeLabel(q.grades[n])}・${burgerMin(q, n, st.today < q.start ? q.start : st.today)}もん`).join('、')}）`));
   q.names.forEach(n => {
     const per = st.people[n];
     const row = el('div', 'bq-row');
@@ -337,6 +365,38 @@ function appendBurgerParent(root) {
     row.appendChild(el('span', 'bq-tail' + (per.clear ? ' ok' : ''), per.full ? `${per.done}日 ⭐` : (per.clear ? `${per.done}日 ✅` : (per.impossible ? `${per.done}日 😢` : `${per.done}日（あと ${q.need - per.done}日）`))));
     panel.appendChild(row);
   });
+  if (q.min && (st.phase === 'soon' || (st.phase === 'going' && st.today < st.end))) {
+    const from = burgerChangeFrom(q);
+    const box = el('div', 'bq-form');
+    box.appendChild(el('div', 'report-line', `✏️ 1日の 問題数を 変える（${Number(from.split('-')[1])}月${Number(from.split('-')[2])}日から。それより まえの 日は かわりません）`));
+    const sels = {};
+    q.names.forEach(n => {
+      const w = el('label', 'bq-field');
+      w.appendChild(el('span', '', `${n}（${gradeLabel(q.grades[n])}）`));
+      const s = document.createElement('select');
+      BURGER_MIN_CHOICES.forEach(v => { const o = document.createElement('option'); o.value = String(v); o.textContent = `${v}もん`; o.selected = v === burgerMin(q, n, from); s.appendChild(o); });
+      w.appendChild(s);
+      box.appendChild(w);
+      sels[n] = s;
+    });
+    const save = el('button', 'main-btn wide', '数を 変える');
+    save.addEventListener('click', () => {
+      const cur = loadBurger();
+      if (!cur) return;
+      const f = burgerChangeFrom(cur), changes = {};
+      cur.names.forEach(n => { const v = Number(sels[n].value); if (v !== burgerMin(cur, n, f)) changes[n] = v; });
+      const keys = Object.keys(changes);
+      if (!keys.length) { showToast('数は かわって いません'); return; }
+      askConfirm(`${f} から 1日の 数を 変える？\n${keys.map(n => `${n}：${burgerMin(cur, n, f)} → ${changes[n]}もん`).join('\n')}`, '変える', 'やめる', () => {
+        saveBurger(burgerSetMins(cur, changes));
+        autoSync();
+        showToast('数を 変えたよ');
+        renderParent();
+      }, { cancelFirst: true });
+    });
+    box.appendChild(save);
+    panel.appendChild(box);
+  }
   const tickets = burgerTickets(q, st);
   tickets.forEach(t => {
     const row = el('div', 'bq-ticket-row');
