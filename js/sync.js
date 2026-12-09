@@ -28,7 +28,7 @@ function collectSyncData() {
 }
 
 // ---- ポコ・にがて・毎日の連続日数も同期する ----
-const EXTRA_PREFIXES = ['manabi_pet_', 'manabi_mistakes_', 'manabi_daystreak_', 'manabi_history_', 'manabi_grade_', 'manabi_skip_', 'manabi_recent_', 'manabi_week_', 'manabi_solo_', 'manabi_shop_', 'manabi_subj_', 'manabi_taper_', 'manabi_unit_', 'manabi_focus_', 'manabi_msg_', 'manabi_time_', 'manabi_first_', 'manabi_testset_', 'manabi_burger', 'manabi_pdays_', 'manabi_shopseen_', 'manabi_wrong_', 'manabi_soroban_', 'manabi_daysubj_', 'manabi_advent_', 'manabi_ladder_'];
+const EXTRA_PREFIXES = ['manabi_pet_', 'manabi_mistakes_', 'manabi_daystreak_', 'manabi_history_', 'manabi_grade_', 'manabi_skip_', 'manabi_recent_', 'manabi_week_', 'manabi_solo_', 'manabi_shop_', 'manabi_subj_', 'manabi_taper_', 'manabi_unit_', 'manabi_focus_', 'manabi_msg_', 'manabi_time_', 'manabi_first_', 'manabi_testset_', 'manabi_burger', 'manabi_pdays_', 'manabi_shopseen_', 'manabi_wrong_', 'manabi_soroban_', 'manabi_daysubj_', 'manabi_advent_', 'manabi_ladder_', 'manabi_rankday'];
 
 function parseJSONOr(raw, fallback) {
   try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
@@ -96,6 +96,14 @@ function mergeExtra(key, rawA, rawB) {
     const best = {};
     [...norm(rawA), ...norm(rawB)].forEach(e => { if (!best[e.n] || e.t < best[e.n].t) best[e.n] = e; });
     return JSON.stringify(Object.values(best).sort((x, y) => x.t - y.t).slice(0, 3));
+  }
+  if (key === 'manabi_rankday') {   // まいにちの じゅんばん：子×日付ごとに はやい じかん。1日 3人まで、ちかい 7日ぶん
+    const norm = raw => { const o = parseJSONOr(raw, []); return (Array.isArray(o) ? o : []).filter(e => e && e.n && e.t && e.d); };
+    const best = {};
+    [...norm(rawA), ...norm(rawB)].forEach(e => { const k = e.d + '|' + e.n; if (!best[k] || e.t < best[k].t) best[k] = e; });
+    const byDay = {};
+    Object.values(best).sort((x, y) => x.t - y.t).forEach(e => { (byDay[e.d] = byDay[e.d] || []).push(e); });
+    return JSON.stringify(Object.keys(byDay).sort().slice(-7).reduce((all, d) => all.concat(byDay[d].slice(0, 3)), []));
   }
   if (key.indexOf('manabi_testset_') === 0) {   // テスト週間：じりきで せいかいした もんだいは たし あわせ（どちらかで できて いれば できた）
     const a = parseJSONOr(rawA, {}), b = parseJSONOr(rawB, {});

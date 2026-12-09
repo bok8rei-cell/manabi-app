@@ -67,19 +67,37 @@ function roulettePlan(kind, name) {
   return { idx, coins: slot, itemId: '', label: `${slot}コイン` };
 }
 
-// スペシャルの じゅんばん メダル（おうち ぜんたいで 1〜3ばん。スペシャルを まわした じゅんで きまる。どうきで あわせる）
-// きろく manabi_first_special = [{ n: なまえ, t: じかん, d: 日付 }, ...]（はやい じゅん・3人まで。ふるい かたち {n,t,d} も よめる）
-const FIRST_KEY = 'manabi_first_special';
+// スペシャルの じゅんばん（まいにち リセット）。その日 おうち ぜんたいで はやく まわした 1〜3ばん。
+// じょうけん：べんきょう 60ぷん（スペシャルの じょうけん）＋ その日に 3きょうか いじょうを それぞれ 20もん いじょう（そろばんも 1きょうか）。
+// きろく manabi_rankday = [{ n: なまえ, t: じかん, d: 日付 }, ...]（ちかい 7日ぶん）
+// なんかい とったかは pet.paid.roulette の 'rank:ばんごう:日付'（まえの しくみの 'first:s' なども 1かいに かぞえる）。メダルの かざりは さいしょの 1こ。
+const RANK_KEY = 'manabi_rankday';
+const RANK_SUBJECTS = 3;
+const RANK_QUESTIONS = 20;
+const RANK_NAMES = { math: 'さんすう', kanji: 'こくご', eigo: 'えいご', rikashakai: 'りか・しゃかい', rika: 'りか', shakai: 'しゃかい', kotowaza: 'ことわざ', soroban: 'そろばん' };
+// じょうけんに たりない ぶんの ことば（たりて いれば ''）
+function rankNeed(name) {
+  const day = loadDaySubj(name)[localDateStr()] || {};
+  const keys = Object.keys(day);
+  const done = keys.filter(k => day[k] >= RANK_QUESTIONS).length;
+  const need = RANK_SUBJECTS - done;
+  if (need <= 0) return '';
+  const part = keys.filter(k => day[k] > 0 && day[k] < RANK_QUESTIONS).sort((a, b) => day[b] - day[a]).slice(0, need);
+  const words = part.map(k => `${RANK_NAMES[k] || k} あと ${RANK_QUESTIONS - day[k]}もん`);
+  if (need > part.length) words.push(`ほかの きょうか ${need - part.length}つを ${RANK_QUESTIONS}もん${need - part.length > 1 ? 'ずつ' : ''}`);
+  return words.join('、');
+}
+function medalCount(p, i) { return petPaid(p).roulette.filter(k => k === MEDALS[i].paid || k.startsWith(`rank:${i + 1}:`)).length; }
 const MEDALS = [
   { item: 'firstmedal',  icon: '🥇', label: 'いちばんのり', name: 'きんのメダル', coins: 1000, paid: 'first:s' },
   { item: 'secondmedal', icon: '🥈', label: 'にばんのり',   name: 'ぎんのメダル', coins: 500,  paid: 'second:s' },
   { item: 'thirdmedal',  icon: '🥉', label: 'さんばんのり', name: 'どうのメダル', coins: 300,  paid: 'third:s' }
 ];
-function rouletteRanks() {
+function rouletteRanks() {   // きょうの じゅんばん
   let o = null;
-  try { o = JSON.parse(localStorage.getItem(FIRST_KEY) || 'null'); } catch (e) { /* 無視 */ }
-  const arr = Array.isArray(o) ? o : ((o && o.n && o.t) ? [o] : []);
-  return arr.filter(e => e && e.n && e.t).sort((a, b) => a.t - b.t).slice(0, MEDALS.length);
+  try { o = JSON.parse(localStorage.getItem(RANK_KEY) || 'null'); } catch (e) { /* 無視 */ }
+  const today = localDateStr();
+  return (Array.isArray(o) ? o : []).filter(e => e && e.n && e.t && e.d === today).sort((a, b) => a.t - b.t).slice(0, MEDALS.length);
 }
 
 // まわして、あたった ものを わたす。まわせないときは null
@@ -90,25 +108,31 @@ function rouletteSpin(kind) {
   const plan = roulettePlan(kind);
   const paid = petPaid(p);
   paid.roulette.push(rouletteKey(today, kind));
-  // スペシャルの じゅんばん：まだ 3人に なっていなければ、この子が つぎの ばんごうに なる。
-  // なった ばんごうの メダルを わたし、ルーレットは その ばんごうの コインの わくで とまる（1ばん=1000／2ばん=500／3ばん=300。うえのせは しない）
-  if (kind === 's' && !(typeof isTrial === 'function' && isTrial())) {   // おためしモードは メダルの じゅんばんに 入れない
+  // スペシャルの じゅんばん：じょうけんを みたして いて、きょうが まだ 3人に なっていなければ、この子が つぎの ばんごうに なる。
+  // ルーレットは その ばんごうの コインの わくで とまる（1ばん=1000／2ばん=500／3ばん=300。うえのせは しない）
+  if (kind === 's' && !(typeof isTrial === 'function' && isTrial()) && !rankNeed()) {   // おためしモードは じゅんばんに 入れない
     const list = rouletteRanks();
     let idx = list.findIndex(e => playerTag(e.n) === playerTag());
     if (idx < 0 && list.length < MEDALS.length) {
-      list.push({ n: state.playerName.trim(), t: Date.now(), d: today });
-      localStorage.setItem(FIRST_KEY, JSON.stringify(list));
-      idx = list.length - 1;
+      let all = [];
+      try { all = JSON.parse(localStorage.getItem(RANK_KEY) || '[]'); } catch (e) { /* 無視 */ }
+      const limit = addDaysStr(today, -7);
+      all = (Array.isArray(all) ? all : []).filter(e => e && e.d >= limit);
+      all.push({ n: state.playerName.trim(), t: Date.now(), d: today });
+      localStorage.setItem(RANK_KEY, JSON.stringify(all));
+      idx = list.length;
     }
     const m = idx >= 0 ? MEDALS[idx] : null;
     const wi = m ? ROULETTE_WHEELS.s.slots.indexOf(m.coins) : -1;
-    if (m && wi >= 0 && !paid.roulette.includes(m.paid)) {
-      paid.roulette.push(m.paid);
+    const key = m ? `rank:${idx + 1}:${today}` : '';
+    if (m && wi >= 0 && !paid.roulette.includes(key)) {
+      const before = medalCount(p, idx);
+      paid.roulette.push(key);
       plan.medal = m;
       plan.idx = wi;
       plan.coins = m.coins;
       plan.itemId = '';
-      plan.label = `${m.coins}コイン\n${m.icon} スペシャル ${m.label}！\n「${m.label} ${m.name}」も もらえたよ`;
+      plan.label = `${m.coins}コイン\n${m.icon} きょうの ${m.label}！\n` + (before === 0 ? `「${m.label} ${m.name}」も もらえたよ` : `${m.name} ${before + 1}かいめ！`);
     }
   }
   p.coins += plan.coins;
@@ -238,17 +262,19 @@ function appendRouletteCard(root) {
   card.appendChild(el('div', 'food-head')).appendChild(el('span', 'food-title', '🎰 きょうの ルーレット'));
   const ranks = rouletteRanks();
   const box = el('div', 'roulette-first');
-  box.appendChild(el('div', 'roulette-first-title', 'スペシャルを はやく まわした 3にんは、ルーレットで 1000・500・300コインが あたって、ここでしか 手に入らない メダルも もらえるよ！'));
+  box.appendChild(el('div', 'roulette-first-title', `まいにち ちょうせん！ ${RANK_SUBJECTS}きょうかを ${RANK_QUESTIONS}もんずつ やって 60ぷん べんきょうして、スペシャルを はやく まわした 3にんは 1000・500・300コイン！`));
   MEDALS.forEach((m, i) => {
     const e = ranks[i];
-    let who = 'まだ だれも いないよ';
+    let who = 'きょうは まだ だれも いないよ';
     if (e) {
-      const d = String(e.d || '').split('-');
-      const when = d.length === 3 ? `（${Number(d[1])}月${Number(d[2])}日）` : '';
-      who = `${e.n} さん${when}${playerTag(e.n) === playerTag() ? ' ← あなた！' : ''}`;
+      who = `${e.n} さん${playerTag(e.n) === playerTag() ? ' ← あなた！' : ''}`;
     }
-    box.appendChild(el('div', 'roulette-first-row' + (e ? ' taken' : ''), `${m.icon} ${m.label}：${who}　${m.name}＋${m.coins}コイン`));
+    box.appendChild(el('div', 'roulette-first-row' + (e ? ' taken' : ''), `${m.icon} ${m.label}：${who}　＋${m.coins}コイン`));
   });
+  const counts = MEDALS.map((m, i) => { const c = medalCount(p, i); return c ? `${m.icon}×${c}` : ''; }).filter(Boolean);
+  if (counts.length) box.appendChild(el('div', 'roulette-first-row', `これまでに とった かず：${counts.join('　')}`));
+  const need = rankNeed();
+  box.appendChild(el('div', 'roulette-first-row', need ? `じゅんいの コインまで：${need}` : `✅ ${RANK_SUBJECTS}きょうか ${RANK_QUESTIONS}もん クリア！ あとは 60ぷんで まわせるよ`));
   card.appendChild(box);
   const today = localDateStr();
   [['n', 'そだちポイント 3つで 1かい'], ['s', `べんきょう 60ぷんで 1かい（いま ${formatStudy(studySecondsOn(today))}）`]].forEach(([kind, cond]) => {
@@ -261,7 +287,11 @@ function appendRouletteCard(root) {
     row.appendChild(info);
     const btn = el('button', st === 'ready' ? 'main-btn' : 'sub-btn', st === 'ready' ? 'まわす！' : (st === 'done' ? 'おわり' : '🔒'));
     btn.disabled = st !== 'ready';
-    btn.addEventListener('click', () => openRoulette(kind));
+    btn.addEventListener('click', () => {
+      const lack = kind === 's' && !(typeof isTrial === 'function' && isTrial()) && rouletteRanks().length < MEDALS.length ? rankNeed() : '';
+      if (!lack) { openRoulette(kind); return; }
+      askConfirm(`じゅんいの コインは まだ ねらえないよ。\n（${lack}）\nいま まわすと、きょうは ねらえなくなるよ。`, 'いま まわす', 'もんだいを やる', () => openRoulette(kind), { cancelFirst: true });
+    });
     row.appendChild(btn);
     card.appendChild(row);
   });
