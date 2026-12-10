@@ -175,9 +175,17 @@ function settleBurgerBonus() {
 }
 
 // ---- ホームの カード（みんなで 見る）----
+// きょうの ぶんが あと どれだけか（クエストちゅう だけ。ほかは null）
+function burgerTodayLine(q, st, name) {
+  if (st.phase !== 'going' || !st.people[name].flags.includes('today') && !isPointDay(name, st.today)) return null;
+  if (burgerDayDone(q, name, st.today)) return el('div', 'bq-todo ok', 'きょう：✅ できた');
+  const left = q.min ? Math.max(0, burgerMin(q, name, st.today) - burgerCount(q, name, st.today)) : 0;
+  const parts = [left > 0 ? `あと ${left}もん` : '', isPointDay(name, st.today) ? '' : 'そだちポイント 3つ'].filter(Boolean);
+  return el('div', 'bq-todo', `きょう：まだ（${parts.join(' と ')}）`);
+}
 function burgerDots(flags) {
   const wrap = el('span', 'bq-dots');
-  flags.forEach(f => wrap.appendChild(el('span', `bq-dot ${f}`, f === 'done' ? '●' : (f === 'miss' ? '×' : '○'))));
+  flags.forEach(f => wrap.appendChild(el('span', `bq-dot ${f}`, f === 'done' ? '●' : (f === 'miss' ? '×' : (f === 'today' ? '今' : '○')))));
   return wrap;
 }
 
@@ -250,8 +258,10 @@ function appendBurgerCard(root) {
     else tail = `あと ${q.need - per.done}日`;
     row.appendChild(el('span', 'bq-tail' + (per.clear ? ' ok' : ''), tail));
     card.appendChild(row);
+    const todo = burgerTodayLine(q, st, n);
+    if (todo) card.appendChild(todo);
   });
-  card.appendChild(el('div', 'bq-legend', '● できた　× できなかった　○ これから／きょう'));
+  card.appendChild(el('div', 'bq-legend', '● できた　× できなかった　今 きょう（まだ）　○ これから'));
   card.appendChild(burgerAbout(q, false));
 
   const tickets = burgerTickets(q, st);
@@ -366,6 +376,8 @@ function appendBurgerParent(root) {
     row.appendChild(burgerDots(per.flags));
     row.appendChild(el('span', 'bq-tail' + (per.clear ? ' ok' : ''), per.full ? `${per.done}日 ⭐` : (per.clear ? `${per.done}日 ✅` : (per.impossible ? `${per.done}日 😢` : `${per.done}日（あと ${q.need - per.done}日）`))));
     panel.appendChild(row);
+    const todo = burgerTodayLine(q, st, n);
+    if (todo) panel.appendChild(todo);
   });
   if (q.min && (st.phase === 'soon' || (st.phase === 'going' && st.today < st.end))) {
     const from = burgerChangeFrom(q);

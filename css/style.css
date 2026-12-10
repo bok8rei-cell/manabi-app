@@ -816,7 +816,9 @@ h2, h3 { margin: 0; }
 .bq-dot { width: 1.1em; text-align: center; font-weight: 800; }
 .bq-dot.done { color: #1B7F4B; }
 .bq-dot.miss { color: #C0392B; }
-.bq-dot.today { color: #F59E0B; }
+.bq-dot.today { color: #B45309; background: #FFF1C2; border: 1px dashed #F59E0B; border-radius: 4px; font-size: .75em; line-height: 1.5; align-self: center; }
+.bq-todo { font-size: .82rem; font-weight: 800; color: #C2410C; padding: 0 0 4px; }
+.bq-todo.ok { color: #1B7F4B; }
 .bq-dot.future { color: #B9A89A; }
 .bq-tail { font-size: 0.8rem; color: #7A4A2A; white-space: nowrap; }
 .bq-tail.ok { color: #1B7F4B; font-weight: 800; }
