@@ -67,11 +67,13 @@ function burgerCount(q, name, date) { return ((loadQcorrect(name)[date] || {})[(
 // その子の その日の ひつような 数
 function burgerMin(q, name, date) {
   if (!q.min) return 0;
+  // v43.64 の ふぐあい（初日に 数を かえると 初日にも きいて、丸が きえた）の すくい：その ころの クエストの 初日は いちばん 小さい 数で はんてい
+  if (date === q.start && q.start <= '2026-12-11') return BURGER_MIN_CHOICES[0];
   const list = ((q.mins || {})[name] || []).filter(e => e.from <= date).sort((a, b) => a.from < b.from ? -1 : 1);
   return list.length ? list[list.length - 1].min : q.min;
 }
 // かえた 数が きく はじめの 日
-function burgerChangeFrom(q) { const t = addDaysStr(localDateStr(), 1); return q.start >= localDateStr() ? q.start : t; }
+function burgerChangeFrom(q) { const t = addDaysStr(localDateStr(), 1); return q.start > localDateStr() ? q.start : t; }   // はじまった 日（初日）に かえても、きくのは つぎの 日から
 // 数を かえる（changes = { なまえ: 数 }）
 function burgerSetMins(q, changes) {
   const from = burgerChangeFrom(q);
