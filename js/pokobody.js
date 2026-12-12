@@ -79,6 +79,7 @@ function pokoBodySVG(deco, mood, hasHand) {
 function pokoMitts(c, mood) {
   const up = mood === 'cheer';
   const arms = up ? [[17.8, 27.9, 180 - 32, -1], [46.6, 27.9, 180 + 32, 1]] : [[19.95, 46.2, 14, -1], [44.05, 46.2, -14, 1]];   // [さきの x, y, かたむき, ひだり=-1／みぎ=1]
+  if (c.kind === 'glove') return arms.map(([x, y, rot, side]) => pokoGlove(c, x, y, rot, side)).join('');
   return arms.map(([x, y, rot, side]) =>
     `<g transform="translate(${x} ${y}) rotate(${rot})">` +
     `<ellipse cx="${-side * 3.3}" cy="0.2" rx="1.6" ry="2.3" transform="rotate(${-side * 24} ${-side * 3.3} 0.2)" fill="${c.body}" stroke="${c.dark}" stroke-width="0.6"/>` +
@@ -86,6 +87,18 @@ function pokoMitts(c, mood) {
     `<circle cx="-1.3" cy="0.9" r="0.6" fill="#fff"/><circle cx="1.2" cy="2.3" r="0.6" fill="#fff"/><circle cx="-0.5" cy="3.6" r="0.6" fill="#fff"/>` +
     `<rect x="-3.5" y="-3.7" width="7" height="2.8" rx="1.2" fill="${c.cuff}" stroke="${c.dark}" stroke-width="0.5"/>` +
     `</g>`).join('');
+}
+
+// ボクシンググローブ（りょう手）：うでの さきに おおきな まるい グローブ。おや指は からだの がわ
+function pokoGlove(c, x, y, rot, side) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">` +
+    `<ellipse cx="${-side * 4.3}" cy="1.2" rx="2" ry="2.9" transform="rotate(${-side * 22} ${-side * 4.3} 1.2)" fill="${c.body}" stroke="${c.dark}" stroke-width="0.6"/>` +
+    `<ellipse cx="0" cy="2.4" rx="4.9" ry="5" fill="${c.body}" stroke="${c.dark}" stroke-width="0.7"/>` +
+    `<ellipse cx="-1.6" cy="0.6" rx="1.6" ry="1.1" fill="#fff" opacity="0.5"/>` +
+    `<path d="M-2.6 4.8 Q0 6.4 2.6 4.8" stroke="${c.dark}" stroke-width="0.5" fill="none"/>` +
+    `<rect x="-4" y="-4.2" width="8" height="3.2" rx="1.2" fill="${c.cuff}" stroke="${c.dark}" stroke-width="0.5"/>` +
+    `<path d="M-3.4 -2.6 H3.4" stroke="${c.dark}" stroke-width="0.5" stroke-dasharray="1 1"/>` +
+    `</g>`;
 }
 
 // ---- ふくの え（からだの うえに かさねる）----
